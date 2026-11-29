@@ -118,3 +118,37 @@ function messageHint(message: string, record: Record<string, unknown>): string |
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
+
+/**
+ * 자료 종류 값(content_type, 파일 확장자)은 시스템이 정한 짧은 분류값이라 그대로 남겨도 식별 정보가 아니다.
+ * 다만 혹시 모를 긴 문자열이나 제목이 섞이지 않도록 짧은 영문 분류 형태만 남기고 나머지는 "기타"로 묶는다.
+ */
+export function typeLabel(value: string | null | undefined): string {
+  if (!value) return "없음";
+  const normalized = value.trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9/._+-]{0,39}$/.test(normalized) ? normalized : "기타";
+}
+
+export function fileExtension(fileName: string | null | undefined): string {
+  if (!fileName) return "없음";
+  const match = /\.([A-Za-z0-9]{1,8})$/.exec(fileName.trim());
+  return match ? match[1]!.toLowerCase() : "없음";
+}
+
+export function countBy<T>(items: readonly T[], key: (item: T) => string): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const item of items) {
+    const label = key(item);
+    counts[label] = (counts[label] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** 강의자료실 자료 중 PDF로 보이는 것을 먼저 고른다. 없으면 첫 자료. */
+export function looksLikePdf(item: { contentType: string | null; fileName: string | null }): boolean {
+  return typeLabel(item.contentType).includes("pdf") || fileExtension(item.fileName) === "pdf";
+}
+
+export function pickSample<T extends { contentType: string | null; fileName: string | null }>(items: readonly T[]): T | undefined {
+  return items.find(looksLikePdf) ?? items[0];
+}

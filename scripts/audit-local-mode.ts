@@ -8,11 +8,15 @@ import { promisify } from "node:util";
 import {
   charHistogram,
   collectKeyPaths,
+  countBy,
+  fileExtension,
   freshnessCandidates,
   headerPresence,
   kindDistribution,
+  pickSample,
   sizeBucket,
   summarizeError,
+  typeLabel,
   type ErrorSummary,
   type HeaderPresence,
 } from "../src/audit/local-mode.js";
@@ -36,6 +40,8 @@ import { MaterialStore } from "../src/storage/store.js";
 interface DownloadCheck {
   location: LtiResource["location"];
   ok: boolean;
+  sampleType?: string;
+  sampleExtension?: string;
   error?: ErrorSummary;
   sizeBucket?: string;
   headers?: HeaderPresence;
@@ -55,6 +61,8 @@ interface CourseReport {
   counts?: { courseResource: number; moduleItem: number };
   keyPaths?: { courseResource: string[]; moduleItem: string[] };
   freshnessCandidates?: { courseResource: string[]; moduleItem: string[] };
+  courseResourceTypes?: Record<string, number>;
+  courseResourceExtensions?: Record<string, number>;
   downloads: DownloadCheck[];
 }
 
@@ -103,8 +111,11 @@ try {
     report.keyPaths = { courseResource: courseKeys, moduleItem: moduleKeys };
     report.freshnessCandidates = { courseResource: freshnessCandidates(courseKeys), moduleItem: freshnessCandidates(moduleKeys) };
 
-    // 출처마다 하나씩만 받아 본다.
-    for (const sample of [byLocation.courseResource[0], byLocation.moduleItem[0]]) {
+    report.courseResourceTypes = countBy(byLocation.courseResource, (item) => typeLabel(item.contentType));
+    report.courseResourceExtensions = countBy(byLocation.courseResource, (item) => fileExtension(item.fileName));
+
+    // 출처마다 하나씩만 받아 본다. 강의자료실은 PDF로 보이는 자료를 먼저 고른다.
+    for (const sample of [pickSample(byLocation.courseResource), byLocation.moduleItem[0]]) {
       if (!sample) continue;
       process.stderr.write(`[audit] ${label}: ${sample.location} 자료 1개 받는 중\n`);
       report.downloads.push(await checkDownload(courseId, sample));
@@ -128,7 +139,12 @@ try {
 }
 
 async function checkDownload(courseId: string, resource: LtiResource): Promise<DownloadCheck> {
-  const check: DownloadCheck = { location: resource.location, ok: false };
+  const check: DownloadCheck = {
+    location: resource.location,
+    ok: false,
+    sampleType: typeLabel(resource.contentType),
+    sampleExtension: fileExtension(resource.fileName),
+  };
   let step = "download";
   try {
     const downloadStart = performance.now();
@@ -185,16 +201,24 @@ function renderSummary(reports: CourseReport[]): string {
     lines.push(`- 갱신 후보 필드: 강의자료실 [${report.freshnessCandidates?.courseResource.join(", ") || "없음"}], 모듈 [${report.freshnessCandidates?.moduleItem.join(", ") || "없음"}]`);
     lines.push(`- 강의자료실 필드 이름: ${report.keyPaths?.courseResource.join(", ") || "없음"}`);
     lines.push(`- 모듈 필드 이름: ${report.keyPaths?.moduleItem.join(", ") || "없음"}`);
+    if (report.counts?.courseResource) {
+      lines.push(`- 강의자료실 자료 종류: ${JSON.stringify(report.courseResourceTypes)}, 확장자: ${JSON.stringify(report.courseResourceExtensions)}`);
+    }
     for (const download of report.downloads) {
+      const sample = `(고른 자료: 종류 ${download.sampleType ?? "?"}, 확장자 ${download.sampleExtension ?? "?"})`;
+      const h = download.headers;
+      const headerLine = h
+        ? `  헤더 Last-Modified ${h.lastModified ? "있음" : "없음"}, ETag ${h.etag ? "있음" : "없음"}, Content-Length ${h.contentLength ? "있음" : "없음"}`
+        : undefined;
       if (!download.ok) {
-        lines.push(`- ${download.location} 실패: ${describe(download.error)}`);
+        lines.push(`- ${download.location} 실패 ${sample}: ${describe(download.error)}`);
+        if (headerLine) lines.push(`  PDF는 받음, ${download.sizeBucket ?? "크기 모름"}`, headerLine);
         continue;
       }
-      const h = download.headers;
       lines.push(
-        `- ${download.location}: ${download.pageCount}쪽, ${download.sizeBucket}, `
+        `- ${download.location} ${sample}: ${download.pageCount}쪽, ${download.sizeBucket}, `
         + `종류 ${JSON.stringify(download.kinds)}, 글자 수 분포 ${JSON.stringify(download.charHistogram)}`,
-        `  헤더 Last-Modified ${h?.lastModified ? "있음" : "없음"}, ETag ${h?.etag ? "있음" : "없음"}, Content-Length ${h?.contentLength ? "있음" : "없음"}`,
+        headerLine ?? "  헤더 정보 없음",
         `  시간: 받기 ${download.downloadMs}ms, 추출 ${download.extractMs}ms, 1쪽 렌더링 ${download.renderMs}ms`,
       );
     }

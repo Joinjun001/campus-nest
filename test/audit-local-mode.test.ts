@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  countBy,
+  fileExtension,
+  pickSample,
+  typeLabel,
   charHistogram,
   collectKeyPaths,
   freshnessCandidates,
@@ -79,5 +83,30 @@ describe("오류 요약", () => {
   it("HTTP 상태 코드를 남긴다", () => {
     expect(summarizeError(new LtiStageError("fetch_pdf", new LtiError(403)), "download"))
       .toMatchObject({ stage: "download.fetch_pdf", name: "LtiError", status: 403 });
+  });
+});
+
+describe("자료 종류 요약", () => {
+  it("짧은 분류값만 남기고 긴 문자열은 기타로 묶는다", () => {
+    expect(typeLabel("PDF")).toBe("pdf");
+    expect(typeLabel("application/pdf")).toBe("application/pdf");
+    expect(typeLabel("3주차 강의 슬라이드")).toBe("기타");
+    expect(typeLabel(null)).toBe("없음");
+  });
+
+  it("파일 이름에서 확장자만 꺼낸다", () => {
+    expect(fileExtension("week3.PDF")).toBe("pdf");
+    expect(fileExtension("lecture")).toBe("없음");
+    expect(fileExtension(null)).toBe("없음");
+  });
+
+  it("PDF로 보이는 자료를 먼저 고른다", () => {
+    const items = [
+      { id: 1, contentType: "movie", fileName: "a.mp4" },
+      { id: 2, contentType: null, fileName: "b.pdf" },
+    ];
+    expect(pickSample(items)?.id).toBe(2);
+    expect(pickSample([items[0]!])?.id).toBe(1);
+    expect(countBy(items, (item) => fileExtension(item.fileName))).toEqual({ mp4: 1, pdf: 1 });
   });
 });
