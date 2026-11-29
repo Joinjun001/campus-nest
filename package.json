@@ -1,5 +1,5 @@
 {
-  "name": "campus-study-mcp",
+  "name": "campus-nest",
   "version": "0.1.0",
   "private": true,
   "description": "Student-focused Canvas LMS MCP: cache lecture PDFs locally and study them page by page in Claude",
@@ -17,6 +17,7 @@
     "audit": "node --env-file-if-exists=.env --import tsx scripts/audit-canvas-api.ts",
     "audit:learning-browser": "node --env-file-if-exists=.env --import tsx scripts/audit-learning-resource-browser.ts",
     "audit:module-item-browser": "node --env-file-if-exists=.env --import tsx scripts/audit-module-item-browser.ts",
+    "audit:local": "node --env-file-if-exists=.env --import tsx scripts/audit-local-mode.ts",
     "smoke:mcp": "node --import tsx scripts/smoke-mcp.ts",
     "dev": "node --env-file-if-exists=.env --import tsx src/index.ts",
     "dev:stdio": "node --env-file-if-exists=.env --import tsx src/stdio.ts",

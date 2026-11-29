@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <defs>
+    <pattern id="lines" width="1280" height="34" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="33" x2="1280" y2="33" stroke="#cfe0f5" stroke-width="2"/>
+    </pattern>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="4"/>
+    </filter>
+    <symbol id="spark" viewBox="-20 -20 40 40">
+      <path class="ink thin" d="M0 -16 Q2 -2 16 0 Q2 2 0 16 Q-2 2 -16 0 Q-2 -2 0 -16Z" style="fill:#ffd45e"/>
+    </symbol>
+    <g id="pdf">
+      <path class="ink fill-paper" d="M0 0 H70 L94 24 V118 H0 Z"/>
+      <path class="ink thin" d="M70 0 V24 H94"/>
+      <rect class="ink thin fill-red" x="10" y="40" width="58" height="28" rx="6"/>
+      <text class="label" x="16" y="62" font-size="20" style="fill:#fff">PDF</text>
+      <line class="ink thin" x1="12" y1="86" x2="78" y2="86"/>
+      <line class="ink thin" x1="12" y1="102" x2="62" y2="102"/>
+    </g>
+  </defs>
+  <rect width="1280" height="640" fill="#fffdf7"/>
+  <rect width="1280" height="640" fill="url(#lines)"/>
+  <line x1="90" y1="0" x2="90" y2="640" stroke="#f4a9a0" stroke-width="3"/>
+
+  <g filter="url(#wobble)">
+    <!-- 흩어진 자료들 -->
+    <use href="#pdf" transform="translate(130 70) rotate(-14)"/>
+    <use href="#pdf" transform="translate(120 330) rotate(10)"/>
+    <use href="#pdf" transform="translate(1100 60) rotate(12)"/>
+    <use href="#pdf" transform="translate(1110 330) rotate(-8)"/>
+    <!-- 끌려오는 선 -->
+    <path class="ink thin" d="M250 150 C330 190 360 230 380 250" stroke-dasharray="2 12"/>
+    <path class="ink thin" d="M240 400 C300 400 340 395 370 390" stroke-dasharray="2 12"/>
+    <path class="ink thin" d="M1100 170 C1060 210 1030 250 1010 280" stroke-dasharray="2 12"/>
+    <path class="ink thin" d="M1110 390 C1080 385 1060 380 1045 375" stroke-dasharray="2 12"/>
+
+    <!-- 둥지 -->
+    <g transform="translate(880 336) scale(1.35)">
+      <rect class="ink thin fill-paper" x="18" y="-34" width="44" height="56" rx="4" transform="rotate(-14 40 -6)"/>
+      <rect class="ink thin fill-blue" x="56" y="-40" width="44" height="56" rx="4" transform="rotate(10 78 -12)"/>
+      <rect class="ink thin fill-yellow" x="36" y="-22" width="44" height="50" rx="4"/>
+      <path class="ink" d="M0 4 Q60 22 120 4 Q116 62 60 66 Q4 62 0 4 Z" style="fill:#e0b47a"/>
+      <path class="ink thin" d="M8 20 Q40 34 74 26 M30 44 Q66 52 108 30 M14 34 Q50 58 96 46" style="stroke:#8a5a2b"/>
+    </g>
+  </g>
+
+  <use href="#spark" x="300" y="300" width="40" height="40"/>
+  <use href="#spark" x="980" y="100" width="34" height="34"/>
+  <use href="#spark" x="180" y="540" width="40" height="40"/>
+
+  <g text-anchor="middle">
+    <text class="title-shadow" x="652" y="262" font-size="150">CAMPUS</text>
+    <text class="title" x="640" y="250" font-size="150" style="stroke-width:8">CAMPUS</text>
+    <text class="title-shadow" x="612" y="432" font-size="170">NEST</text>
+    <text class="title" x="600" y="420" font-size="170" style="fill:#ffe7a0;stroke-width:8">NEST</text>
+    <text class="ko" x="640" y="545" font-size="46">흩어진 강의자료, 업로드 없이 바로 Claude로 공부</text>
+  </g>
+  <path d="M340 568 Q640 586 940 568" fill="none" stroke="#7fb2f0" stroke-width="8" stroke-linecap="round" filter="url(#wobble)"/>
+</svg>
+</body></html>

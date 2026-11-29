@@ -1,0 +1,161 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="2048" height="512" viewBox="0 0 2048 512">
+  <defs>
+    <pattern id="lines" width="2048" height="34" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="33" x2="2048" y2="33" stroke="#cfe0f5" stroke-width="2"/>
+    </pattern>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7"/>
+      <feDisplacementMap in="SourceGraphic" scale="4"/>
+    </filter>
+    <symbol id="spark" viewBox="-20 -20 40 40">
+      <path class="ink thin" d="M0 -16 Q2 -2 16 0 Q2 2 0 16 Q-2 2 -16 0 Q-2 -2 0 -16Z" fill="#ffd45e"/>
+    </symbol>
+  </defs>
+
+  <!-- 노트 종이 -->
+  <rect width="2048" height="512" fill="#fffdf7"/>
+  <rect width="2048" height="512" fill="url(#lines)"/>
+  <line x1="120" y1="0" x2="120" y2="512" stroke="#f4a9a0" stroke-width="3"/>
+  <g fill="#e9e4d8"><circle cx="56" cy="110" r="16"/><circle cx="56" cy="256" r="16"/><circle cx="56" cy="402" r="16"/></g>
+
+  <g filter="url(#wobble)">
+    <!-- 왼쪽: 노트북 + 슬라이드 뷰어 -->
+    <g transform="translate(170 70)">
+      <rect class="ink fill-gray" x="0" y="0" width="420" height="270" rx="18"/>
+      <rect class="ink fill-paper" x="22" y="22" width="376" height="226" rx="8"/>
+      <!-- 채팅 -->
+      <rect class="ink thin fill-blue" x="40" y="42" width="150" height="40" rx="14"/>
+      <text class="label" x="54" y="70" font-size="20">12쪽 보여줘</text>
+      <rect class="ink thin fill-gray" x="40" y="96" width="150" height="26" rx="10"/>
+      <line class="ink thin" x1="54" y1="109" x2="170" y2="109"/>
+      <rect class="ink thin fill-gray" x="40" y="132" width="120" height="26" rx="10"/>
+      <line class="ink thin" x1="54" y1="145" x2="140" y2="145"/>
+      <!-- 페이지 뷰어 -->
+      <rect class="ink thin fill-yellow" x="210" y="40" width="172" height="190" rx="8"/>
+      <rect class="ink thin fill-paper" x="224" y="56" width="144" height="100" rx="4"/>
+      <path class="ink thin" d="M238 140 L268 104 L292 126 L314 92 L352 140" />
+      <circle class="ink thin" cx="252" cy="80" r="9" fill="#ffd45e"/>
+      <line class="ink thin" x1="226" y1="176" x2="360" y2="176"/>
+      <line class="ink thin" x1="226" y1="196" x2="330" y2="196"/>
+      <text class="label" x="330" y="222" font-size="18">p.12</text>
+      <!-- 받침 -->
+      <path class="ink fill-gray" d="M-40 270 H460 L430 300 H-10 Z"/>
+    </g>
+
+    <!-- PDF 더미 -->
+    <g transform="translate(610 250) rotate(-8)">
+      <path class="ink fill-paper" d="M0 0 H90 L120 30 V150 H0 Z"/>
+      <path class="ink thin" d="M90 0 V30 H120"/>
+      <rect class="ink thin fill-red" x="14" y="52" width="70" height="34" rx="6"/>
+      <text class="label" x="22" y="78" fill="#ffffff" font-size="24" style="fill:#fff">PDF</text>
+      <line class="ink thin" x1="14" y1="108" x2="100" y2="108"/>
+      <line class="ink thin" x1="14" y1="128" x2="80" y2="128"/>
+    </g>
+    <g transform="translate(560 300) rotate(6)">
+      <path class="ink fill-paper" d="M0 0 H90 L120 30 V150 H0 Z"/>
+      <path class="ink thin" d="M90 0 V30 H120"/>
+      <rect class="ink thin fill-red" x="14" y="52" width="70" height="34" rx="6"/>
+      <text class="label" x="22" y="78" font-size="24" style="fill:#fff">PDF</text>
+      <line class="ink thin" x1="14" y1="108" x2="100" y2="108"/>
+      <line class="ink thin" x1="14" y1="128" x2="80" y2="128"/>
+    </g>
+
+    <!-- 연필 -->
+    <g transform="translate(140 440) rotate(-28)">
+      <rect class="ink fill-yellow" x="0" y="0" width="150" height="26" rx="3"/>
+      <path class="ink fill-paper" d="M150 0 L186 13 L150 26 Z"/>
+      <path d="M176 9 L186 13 L176 17 Z" fill="#2a2a2e"/>
+      <rect class="ink fill-pink" x="-22" y="0" width="22" height="26" rx="4"/>
+    </g>
+
+    <!-- 오른쪽: 과목 폴더 -->
+    <g transform="translate(1500 70)">
+      <rect class="ink fill-paper" x="0" y="0" width="330" height="250" rx="14"/>
+      <rect class="ink thin fill-blue" x="0" y="0" width="330" height="46" rx="14"/>
+      <text class="label" x="22" y="32">내 컴퓨터 · 과목별 폴더</text>
+      <g transform="translate(26 70)">
+        <path class="ink thin fill-yellow" d="M0 10 H34 L44 0 H80 V70 H0 Z"/>
+        <text class="label" x="6" y="96" font-size="18">운영체제</text>
+      </g>
+      <g transform="translate(126 70)">
+        <path class="ink thin fill-yellow" d="M0 10 H34 L44 0 H80 V70 H0 Z"/>
+        <text class="label" x="8" y="96" font-size="18">자료구조</text>
+      </g>
+      <g transform="translate(226 70)">
+        <path class="ink thin fill-yellow" d="M0 10 H34 L44 0 H80 V70 H0 Z"/>
+        <text class="label" x="10" y="96" font-size="18">선형대수</text>
+      </g>
+      <g transform="translate(26 190)">
+        <rect class="ink thin fill-green" x="0" y="0" width="280" height="38" rx="10"/>
+        <text class="label" x="14" y="27" font-size="19">source.pdf · pages.json</text>
+      </g>
+    </g>
+
+    <!-- 돋보기 (검색) -->
+    <g transform="translate(1430 320)">
+      <rect class="ink fill-paper" x="0" y="0" width="200" height="130" rx="10" transform="rotate(-6)"/>
+      <line class="ink thin" x1="20" y1="34" x2="160" y2="20"/>
+      <line class="ink thin" x1="24" y1="64" x2="130" y2="53"/>
+      <rect x="22" y="80" width="90" height="18" fill="#ffe27a" transform="rotate(-6)" opacity="0.9"/>
+      <line class="ink thin" x1="28" y1="96" x2="150" y2="84"/>
+      <circle class="ink fill-blue" cx="170" cy="100" r="40" fill-opacity="0.6"/>
+      <line class="ink" x1="198" y1="130" x2="228" y2="160" stroke-width="12"/>
+    </g>
+
+    <!-- 메모지 -->
+    <g transform="translate(1860 90) rotate(5)">
+      <rect class="ink fill-pink" x="0" y="0" width="150" height="140" rx="4"/>
+      <rect x="45" y="-12" width="60" height="22" fill="#cfe0f5" opacity="0.9"/>
+      <text class="ko" x="18" y="56" font-size="28">업로드</text>
+      <text class="ko" x="18" y="94" font-size="28">이제 그만!</text>
+      <path class="ink thin" d="M18 108 Q70 122 128 104"/>
+    </g>
+
+    <!-- 체크리스트 -->
+    <g transform="translate(1870 300) rotate(-4)">
+      <rect class="ink fill-paper" x="0" y="0" width="140" height="150" rx="8"/>
+      <g class="ink thin">
+        <rect x="16" y="22" width="22" height="22" rx="4"/><path d="M20 33 L26 40 L36 24"/>
+        <line x1="50" y1="33" x2="120" y2="33"/>
+        <rect x="16" y="64" width="22" height="22" rx="4"/><path d="M20 75 L26 82 L36 66"/>
+        <line x1="50" y1="75" x2="110" y2="75"/>
+        <rect x="16" y="106" width="22" height="22" rx="4"/>
+        <line x1="50" y1="117" x2="116" y2="117"/>
+      </g>
+    </g>
+
+    <!-- 화살표 -->
+    <path class="ink" d="M1400 120 C1430 90 1455 100 1480 112" stroke-dasharray="2 12"/>
+    <path class="ink" d="M1466 98 L1484 114 L1462 124"/>
+  </g>
+
+  <!-- 반짝이 -->
+  <use href="#spark" x="790" y="60" width="44" height="44"/>
+  <use href="#spark" x="1360" y="58" width="34" height="34"/>
+  <use href="#spark" x="1236" y="70" width="36" height="36"/>
+  <use href="#spark" x="790" y="300" width="30" height="30"/>
+
+  <!-- 둥지 -->
+  <g transform="translate(1300 292) scale(1.2)" filter="url(#wobble)">
+    <rect class="ink thin fill-paper" x="18" y="-34" width="44" height="56" rx="4" transform="rotate(-14 40 -6)"/>
+    <rect class="ink thin fill-blue" x="56" y="-40" width="44" height="56" rx="4" transform="rotate(10 78 -12)"/>
+    <rect class="ink thin fill-yellow" x="36" y="-22" width="44" height="50" rx="4"/>
+    <path class="ink" d="M0 4 Q60 22 120 4 Q116 62 60 66 Q4 62 0 4 Z" style="fill:#e0b47a"/>
+    <path class="ink thin" d="M8 20 Q40 34 74 26 M30 44 Q66 52 108 30 M14 34 Q50 58 96 46" style="stroke:#8a5a2b"/>
+  </g>
+
+  <!-- 제목 -->
+  <g text-anchor="middle">
+    <text class="title-shadow" x="1062" y="226" font-size="132">CAMPUS</text>
+    <text class="title" x="1052" y="216" font-size="132">CAMPUS</text>
+    <text class="title-shadow" x="1062" y="362" font-size="140">NEST</text>
+    <text class="title" x="1052" y="352" font-size="140" style="fill:#ffe7a0">NEST</text>
+    <text class="ko" x="1068" y="430" font-size="34">흩어진 강의자료, 업로드 없이 바로 Claude로 공부</text>
+  </g>
+  <path d="M860 446 Q1068 460 1276 446" fill="none" stroke="#7fb2f0" stroke-width="7" stroke-linecap="round" filter="url(#wobble)"/>
+  <text class="hand" x="2020" y="496" text-anchor="end" font-size="26">github.com/Joinjun001/campus-nest</text>
+</svg>
+</body></html>

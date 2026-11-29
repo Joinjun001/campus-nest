@@ -1,0 +1,100 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="stylesheet" href="common.css"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="600" viewBox="0 0 1600 600">
+  <defs>
+    <pattern id="lines" width="1600" height="34" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="33" x2="1600" y2="33" stroke="#cfe0f5" stroke-width="2"/>
+    </pattern>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="4"/>
+    </filter>
+  </defs>
+  <rect width="1600" height="600" fill="#fffdf7"/>
+  <rect width="1600" height="600" fill="url(#lines)"/>
+
+  <text class="ko" x="800" y="72" text-anchor="middle" font-size="44">처음 한 번만 받고, 그다음부터는 내 컴퓨터에서</text>
+  <path d="M520 90 Q800 104 1080 90" fill="none" stroke="#7fb2f0" stroke-width="7" stroke-linecap="round" filter="url(#wobble)"/>
+
+  <g filter="url(#wobble)">
+    <!-- 1. HY-ON -->
+    <g transform="translate(70 150)">
+      <rect class="ink fill-paper" x="0" y="0" width="380" height="340" rx="18"/>
+      <rect class="ink fill-pink" x="0" y="0" width="380" height="60" rx="18"/>
+            <text class="ko" x="24" y="42" font-size="30">① HY-ON (Canvas)</text>
+      <g transform="translate(30 88)">
+        <rect class="ink thin fill-gray" x="0" y="0" width="320" height="56" rx="10"/>
+        <text class="label" x="18" y="37">강의자료실</text>
+        <rect class="ink thin fill-red" x="240" y="12" width="64" height="32" rx="6"/>
+        <text class="label" x="249" y="36" font-size="20" style="fill:#fff">PDF</text>
+      </g>
+      <g transform="translate(30 160)">
+        <rect class="ink thin fill-gray" x="0" y="0" width="320" height="56" rx="10"/>
+        <text class="label" x="18" y="37">주차별 학습 모듈</text>
+        <rect class="ink thin fill-red" x="240" y="12" width="64" height="32" rx="6"/>
+        <text class="label" x="249" y="36" font-size="20" style="fill:#fff">PDF</text>
+      </g>
+      <text class="ko" x="30" y="268" font-size="24">읽기만 해요 (GET)</text>
+      <text class="ko" x="30" y="306" font-size="24">제출·변경 없음</text>
+    </g>
+
+    <!-- 화살표 1 -->
+    <path class="ink" d="M470 300 C520 270 560 270 600 300"/>
+    <path class="ink" d="M584 282 L602 302 L578 312"/>
+    <text class="ko" x="535" y="348" text-anchor="middle" font-size="22">처음 한 번</text>
+    <text class="ko" x="535" y="378" text-anchor="middle" font-size="22">다운로드</text>
+
+    <!-- 2. 내 컴퓨터 -->
+    <g transform="translate(620 150)">
+      <rect class="ink fill-paper" x="0" y="0" width="380" height="340" rx="18"/>
+      <rect class="ink fill-yellow" x="0" y="0" width="380" height="60" rx="18"/>
+      <text class="ko" x="24" y="42" font-size="30">② 내 컴퓨터 (캐시)</text>
+      <g transform="translate(30 86)">
+        <path class="ink thin fill-yellow" d="M0 10 H40 L52 0 H96 V78 H0 Z"/>
+        <text class="label" x="112" y="34">과목 폴더</text>
+        <text class="ko" x="112" y="68" font-size="24">과목마다 한 폴더</text>
+      </g>
+      <g transform="translate(30 186)" class="label">
+        <rect class="ink thin fill-green" x="0" y="0" width="320" height="40" rx="10"/>
+        <text class="label" x="16" y="28" font-size="20">source.pdf — 원본 그대로</text>
+        <rect class="ink thin fill-green" x="0" y="52" width="320" height="40" rx="10"/>
+        <text class="label" x="16" y="80" font-size="20">pages.json — 쪽별 텍스트</text>
+        <rect class="ink thin fill-green" x="0" y="104" width="320" height="40" rx="10"/>
+        <text class="label" x="16" y="132" font-size="20">meta.json — 받은 시각·정보</text>
+      </g>
+    </g>
+
+    <!-- 화살표 2 -->
+    <path class="ink" d="M1020 300 C1070 270 1110 270 1150 300"/>
+    <path class="ink" d="M1134 282 L1152 302 L1128 312"/>
+    <text class="ko" x="1085" y="348" text-anchor="middle" font-size="22">바로</text>
+    <text class="ko" x="1085" y="378" text-anchor="middle" font-size="22">꺼내 쓰기</text>
+
+    <!-- 3. Claude -->
+    <g transform="translate(1170 150)">
+      <rect class="ink fill-paper" x="0" y="0" width="370" height="340" rx="18"/>
+      <rect class="ink fill-blue" x="0" y="0" width="370" height="60" rx="18"/>
+      <text class="ko" x="24" y="42" font-size="30">③ Claude에서 공부</text>
+      <g transform="translate(24 82)">
+        <rect class="ink thin fill-blue" x="0" y="0" width="200" height="42" rx="14"/>
+        <text class="label" x="14" y="29" font-size="20">3~5쪽 설명해줘</text>
+      </g>
+      <g transform="translate(24 138)">
+        <rect class="ink thin fill-yellow" x="0" y="0" width="150" height="120" rx="8"/>
+        <rect class="ink thin fill-paper" x="12" y="12" width="126" height="64" rx="4"/>
+        <path class="ink thin" d="M24 66 L50 38 L70 56 L88 30 L124 66"/>
+        <line class="ink thin" x1="14" y1="96" x2="120" y2="96"/>
+        <text class="ko" x="14" y="150" font-size="22">원본 페이지 보기</text>
+      </g>
+      <g transform="translate(210 140)">
+        <circle class="ink fill-blue" cx="50" cy="50" r="38" fill-opacity="0.6"/>
+        <line class="ink" x1="78" y1="78" x2="110" y2="110" stroke-width="11"/>
+        <text class="ko" x="24" y="148" font-size="22">자료 검색</text>
+      </g>
+    </g>
+  </g>
+
+  <text class="ko" x="800" y="560" text-anchor="middle" font-size="26" style="fill:#5a5a62">PDF를 채팅에 올리지 않아도 되고, 새 채팅에서도 같은 자료를 다시 받지 않습니다.</text>
+</svg>
+</body></html>

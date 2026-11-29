@@ -60,12 +60,13 @@
 
 홈서버와 Docker 없이 사용자 컴퓨터에서 stdio MCP 서버로 실행합니다. 강의자료는 처음 한 번만 LMS에서 받고, 이후 읽기·이미지·검색은 로컬 파일로 처리합니다. 저장 형식은 [STORAGE.md](./STORAGE.md)를 따릅니다.
 
-필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`), Playwright Chromium(`npx playwright install chromium`).
+필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`, macOS는 `brew install poppler`), Google Chrome.
+
+브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `COLLEGEHELPER_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
 
 ```bash
 npm ci
 npm run build
-npx playwright install chromium
 ```
 
 Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에서 직접 발급한 개인 액세스 토큰이며, 설정 파일은 본인만 읽을 수 있게 둡니다. 배포 단계에서 `.mcpb` 패키징과 OS 키체인 저장으로 바꿀 예정입니다.
@@ -89,8 +90,21 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 |---|---|---|
 | `COLLEGEHELPER_DATA_DIR` | OS 앱 데이터 폴더 | 강의자료 저장 위치 |
 | `COLLEGEHELPER_BROWSER_IDLE_MS` | `300000` (5분) | 마지막 사용 후 브라우저를 닫을 때까지의 시간 |
+| `COLLEGEHELPER_BROWSER` | `auto` | `auto`(Chrome 먼저, 없으면 Chromium), `chrome`, `chromium` |
 
 개발 중에는 `.env`를 둔 채 `npm run dev:stdio`로 실행할 수 있습니다.
+
+### 로컬 모드 감사
+
+실제 HY-ON에서 로컬 모드 흐름(목록 → PDF 받기 → 쪽별 추출 → 1쪽 렌더링)을 한 번 돌려 보고, 캐시 갱신 기준과 그림 페이지 판정 기준을 정하는 데 필요한 정보만 남깁니다.
+
+```bash
+npm run audit:local
+```
+
+- 활성 과목 중 `AUDIT_MAX_COURSES`개(기본 3)를 확인하고, 과목마다 강의자료실·모듈 자료를 하나씩만 받습니다.
+- 보고서(`reports/local-mode-audit-*.json`)에는 과목명·자료 제목·ID·URL·본문을 남기지 않고, 필드 이름·개수·헤더 유무·크기 구간·쪽 종류 분포·소요 시간만 남깁니다.
+- 받은 PDF는 임시 폴더에서 처리한 뒤 지웁니다.
 
 ## 로컬 준비
 
