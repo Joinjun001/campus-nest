@@ -308,6 +308,8 @@ export class LtiResourceFetcher {
         if (error instanceof LtiError && error.status === 404) return [];
         throw error;
       });
+      // 강의자료실에는 hwp·docx 같은 파일도 있다. 지금은 PDF만 받을 수 있으므로 목록에서 뺀다.
+      const pdfCourseResources = courseResources.filter((resource) => resource.pdfAvailable);
       const candidates = await this.loadModuleCandidates(courseId);
       const known = this.moduleItemKinds ? await this.moduleItemKinds.readModuleItemKinds(courseId) : {};
       const plan = planModuleChecks(candidates, known, this.now(), options.recheck ?? false);
@@ -332,7 +334,7 @@ export class LtiResourceFetcher {
         ...plan.knownPdf,
         ...outcomes.filter((outcome) => outcome.kind === "pdf").map((outcome) => outcome.candidate),
       ].map(moduleResource);
-      return [...courseResources, ...moduleResources].sort(compareResources);
+      return [...pdfCourseResources, ...moduleResources].sort(compareResources);
     });
   }
 
@@ -426,7 +428,7 @@ export class LtiResourceFetcher {
           position: parsed.data.position ?? null,
           modulePosition: null,
           published: parsed.data.published ?? null,
-          pdfAvailable: true,
+          pdfAvailable: isPdfCourseResource(parsed.data.commons_content?.content_type, parsed.data.commons_content?.file_name),
           raw: item as Record<string, unknown>,
         }];
       }).sort(compareResources);
@@ -579,6 +581,15 @@ function waitForContextResponse(
   });
   promise.catch(() => undefined);
   return { promise, cancel };
+}
+
+/**
+ * 강의자료실 자료가 PDF인지. 감사에서 확인한 종류 값은 "pdf"와 "file"(hwp·docx 등)이다.
+ * 종류가 "file"이어도 파일 이름이 .pdf면 PDF로 본다.
+ */
+export function isPdfCourseResource(contentType: string | null | undefined, fileName: string | null | undefined): boolean {
+  if ((contentType ?? "").trim().toLowerCase().includes("pdf")) return true;
+  return /\.pdf$/i.test((fileName ?? "").trim());
 }
 
 export function isAllowedPdf(url: URL): boolean {

@@ -60,7 +60,7 @@
 
 홈서버와 Docker 없이 사용자 컴퓨터에서 stdio MCP 서버로 실행합니다. 강의자료는 처음 한 번만 LMS에서 받고, 이후 읽기·이미지·검색은 로컬 파일로 처리합니다. 저장 형식은 [STORAGE.md](./STORAGE.md)를 따릅니다.
 
-필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`, macOS는 `brew install poppler`), Google Chrome.
+필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`, macOS는 `brew install poppler` 또는 `conda install -c conda-forge poppler`), Google Chrome.
 
 브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `CAMPUS_NEST_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
 

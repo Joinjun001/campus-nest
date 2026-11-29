@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { extractPages } from "../materials/pdf.js";
 import { searchPages, type SearchHit, type SearchablePages } from "../materials/search.js";
-import { checkFreshness } from "./freshness.js";
+import { checkFreshness, freshnessKey } from "./freshness.js";
 import {
   courseDir,
   materialDir,
@@ -192,7 +192,7 @@ export class MaterialStore {
       downloadedAt: at,
       lastCheckedAt: at,
       lastError: null,
-      freshness: { method: null, value: null },
+      freshness: freshnessKey(item, headers),
       canvasRaw: { listing: sanitizeListing(item.raw), pdfHeaders: pickPdfHeaders(headers) },
     });
     await writeJsonAtomic(join(dir, "meta.json"), meta);
@@ -229,6 +229,12 @@ export class MaterialStore {
   }
 
   // ── 조회 ───────────────────────────────────────────────
+
+  /** 목록에서 LMS 자료가 바뀐 것으로 확인돼 다시 받아야 하는지 */
+  async isStale(courseId: string, locator: string): Promise<boolean> {
+    const entry = (await this.listMaterials(courseId)).materials.find((item) => item.resourceLocator === locator);
+    return entry?.status === "stale";
+  }
 
   async isCached(courseId: string, locator: string): Promise<boolean> {
     return (await this.readPagesFile(courseId, locator)) !== null && (await this.pdfExists(courseId, locator));

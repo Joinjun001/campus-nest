@@ -112,6 +112,34 @@ describe("LocalLearningService", () => {
     expect(second).toMatchObject({ pages: [{ page: 2, kind: "visual" }, { page: 3, kind: "empty" }] });
   });
 
+  it("강의자료실 파일이 새로 올라오면 다음에 읽을 때 다시 받고, 못 받으면 예전 자료를 보여 준다", async () => {
+    const withContent = (contentId: number) => resource({ raw: { resource_id: 678, commons_content: { content_id: contentId } } });
+    const fetcher = fakeFetcher(pdf);
+    let current = withContent(111);
+    fetcher.listResources.mockImplementation(() => Promise.resolve([current]));
+    fetcher.downloadPdf.mockImplementation(() => Promise.resolve({ resource: current, bytes: pdf, headers: { etag: "\"a\"" } }));
+    const learning = service(fetcher);
+
+    await learning.listResources("12345");
+    await learning.readPages("12345", "course-resource:678", 1);
+    expect(fetcher.downloadPdf).toHaveBeenCalledTimes(1);
+
+    current = withContent(222);
+    const listed = await learning.listResources("12345", true);
+    expect(listed).toMatchObject({ materials: [{ status: "stale" }] });
+
+    fetcher.downloadPdf.mockRejectedValueOnce(new Error("LTI timeout"));
+    const fallback = await learning.readPages("12345", "course-resource:678", 1);
+    expect(fallback["note"]).toContain("예전에 받아 둔 자료");
+
+    await learning.readPages("12345", "course-resource:678", 1);
+    expect(fetcher.downloadPdf).toHaveBeenCalledTimes(3);
+    const after = await learning.listResources("12345");
+    expect(after).toMatchObject({ materials: [{ status: "cached" }] });
+    await learning.readPages("12345", "course-resource:678", 1);
+    expect(fetcher.downloadPdf).toHaveBeenCalledTimes(3);
+  });
+
   it("같은 자료를 동시에 요청해도 한 번만 받는다", async () => {
     const fetcher = fakeFetcher(pdf);
     const learning = service(fetcher);

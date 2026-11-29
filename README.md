@@ -15,7 +15,7 @@
   <img src="https://img.shields.io/badge/Canvas-읽기_전용-E72429" alt="Canvas 읽기 전용" />
 </p>
 
-> **개발 중입니다.** HY-ON(한양대 Canvas)에서 강의자료 목록 조회와 PDF 받기까지 실제로 확인했고, 쪽별 추출·검색·페이지 보기는 실제 자료로 검증하는 중입니다.
+> **개발 중입니다.** HY-ON(한양대 Canvas)에서 강의자료 목록 조회, PDF 받기, 쪽별 추출, 페이지 이미지까지 실제로 확인했습니다. Claude Desktop에 연결해 쓰는 흐름은 확인하는 중입니다.
 
 ## 왜 만들었나요?
 
@@ -64,7 +64,8 @@ lec05 3~5쪽 내용을 설명해줘.
 **준비물**
 
 - Node.js 22 이상
-- poppler: PDF에서 글자를 꺼내고 페이지를 그리는 도구입니다. macOS는 `brew install poppler`로 설치합니다.
+- poppler: PDF에서 글자를 꺼내고 페이지를 그리는 도구입니다. macOS는 `brew install poppler`, Anaconda를 쓰면 `conda install -c conda-forge poppler`로 설치합니다.
+  - 설치 확인: `pdfinfo -v`
 - Google Chrome: 강의자료실에 들어갈 때 씁니다. 없으면 `npx playwright install chromium`을 한 번 실행합니다.
 - Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → 새 액세스 토큰
 
@@ -114,9 +115,10 @@ npm run build
 - [x] 로컬 stdio MCP 서버, 과목별 로컬 저장 구조
 - [x] 쪽별 텍스트 추출, 그림 위주 쪽 구분, 검색, 페이지 이미지
 - [x] HY-ON 강의자료 목록 조회와 PDF 받기 실제 확인
-- [ ] 실제 자료로 추출·검색·페이지 보기 검증
-- [ ] 자료가 바뀌었는지 판단하는 캐시 갱신 기준
-- [ ] 모듈 목록 조회 속도 개선
+- [x] 실제 HY-ON 자료로 받기·쪽별 추출·페이지 이미지 확인 (3과목)
+- [x] 자료가 바뀌었는지 판단하는 캐시 갱신 기준 (강의자료실)
+- [x] 모듈 목록 조회 속도 개선 (두 번째 조회부터)
+- [ ] Claude Desktop에 연결해 실제로 공부해 보기
 - [ ] `.mcpb` 패키징과 키체인 토큰 저장
 
 ## 문서

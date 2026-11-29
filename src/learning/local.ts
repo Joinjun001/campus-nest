@@ -75,16 +75,20 @@ export class LocalLearningService {
 
   /** 페이지 범위를 읽는다. 아직 받지 않은 자료면 먼저 받는다. */
   async readPages(courseId: string, locator: string, fromPage: number, toPage?: number): Promise<Record<string, unknown>> {
-    await this.ensureCached(courseId, locator);
+    const usedOldCopy = await this.ensureCached(courseId, locator);
     const range = await this.store.readPages(courseId, locator, fromPage, toPage);
     const visualPages = range.pages.filter((page) => page.kind !== "text").map((page) => page.page);
+    const notes = [
+      ...(usedOldCopy ? ["LMS에 새 파일이 올라왔지만 받지 못해 예전에 받아 둔 자료를 보여 줍니다."] : []),
+      ...(visualPages.length > 0
+        ? [`${visualPages.join(", ")}쪽은 텍스트가 적거나 없습니다. 그림·도표·스캔본일 수 있으니 페이지 이미지로 확인하세요.`]
+        : []),
+    ];
     return {
       source: Source,
       untrustedContent: true,
       ...range,
-      ...(visualPages.length > 0
-        ? { note: `${visualPages.join(", ")}쪽은 텍스트가 적거나 없습니다. 그림·도표·스캔본일 수 있으니 페이지 이미지로 확인하세요.` }
-        : {}),
+      ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     };
   }
 
@@ -154,9 +158,20 @@ export class LocalLearningService {
     return this.store.syncListing(courseId, resources.map(toListingItem));
   }
 
-  private async ensureCached(courseId: string, locator: string): Promise<void> {
-    if (await this.store.isCached(courseId, locator)) return;
-    await this.download(courseId, locator);
+  /**
+   * 받아 둔 자료가 없거나 LMS에서 바뀐 것으로 확인됐으면 새로 받는다.
+   * 바뀐 자료를 다시 받지 못하면 예전 자료로 계속 공부할 수 있게 하고 true를 돌려준다.
+   */
+  private async ensureCached(courseId: string, locator: string): Promise<boolean> {
+    const cached = await this.store.isCached(courseId, locator);
+    if (cached && !(await this.store.isStale(courseId, locator))) return false;
+    try {
+      await this.download(courseId, locator);
+      return false;
+    } catch (error) {
+      if (cached) return true;
+      throw error;
+    }
   }
 
   /** 같은 자료를 동시에 두 번 받지 않도록 진행 중인 다운로드를 공유한다. */
