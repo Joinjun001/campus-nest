@@ -1,0 +1,27 @@
+@import url("./fontsource-bungee/400.css");
+@import url("./fontsource-jua/400.css");
+@import url("./fontsource-gaegu/700.css");
+
+html, body { margin: 0; padding: 0; background: #fffdf7; }
+svg { display: block; }
+.ink { fill: none; stroke: #2a2a2e; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.thin { stroke-width: 3; }
+.fill-paper { fill: #ffffff; }
+.fill-yellow { fill: #ffe7a0; }
+.fill-blue { fill: #d4e6ff; }
+.fill-green { fill: #d3f0da; }
+.fill-pink { fill: #ffd9d4; }
+.fill-gray { fill: #eef0f4; }
+.fill-red { fill: #ff8a7a; }
+.title {
+  font-family: "Bungee", sans-serif;
+  fill: #ffffff;
+  stroke: #2a2a2e;
+  stroke-width: 6;
+  paint-order: stroke fill;
+  letter-spacing: 4px;
+}
+.title-shadow { font-family: "Bungee", sans-serif; fill: #2a2a2e; letter-spacing: 4px; }
+.ko { font-family: "Jua", sans-serif; fill: #2a2a2e; }
+.hand { font-family: "Gaegu", sans-serif; font-weight: 700; fill: #2a2a2e; }
+.label { font-family: "Jua", sans-serif; fill: #2a2a2e; font-size: 22px; }

@@ -1,119 +1,131 @@
 <p align="center">
-  <img src="./docs/images/collegehelper-hero.png" alt="CollegeHelper — 반복되는 PDF 업로드를 줄여 주는 개인용 LMS 도우미" width="100%" />
+  <img src="./docs/images/hero.png" alt="campus-study-mcp — 강의자료 PDF, 이제 다시 올리지 마세요" width="100%" />
 </p>
 
-<h1 align="center">campus-study-mcp</h1>
-
 <p align="center">
-  <strong>강의자료 PDF를 매번 올리지 않고, LMS에서 바로 꺼내 쪽 단위로 공부합니다.</strong><br />
-  학생을 위한 Canvas LMS MCP — 강의자료를 내 컴퓨터에 캐시하고 Claude에서 읽기·검색·페이지 보기
+  <strong>학생을 위한 Canvas LMS 로컬 MCP</strong><br />
+  강의자료 PDF를 내 컴퓨터에 한 번만 받아 두고, Claude에서 쪽 단위로 읽고, 검색하고, 원본 페이지를 보면서 공부합니다.
 </p>
 
-> **이 저장소는 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에서 갈라져 나온 프로젝트입니다.**
-> CollegeHelper는 홈서버 + ChatGPT 플러그인으로 계속 유지되고, 이 저장소는 홈서버 없이 사용자 컴퓨터에서 실행하는 학생용 로컬 MCP(Claude Desktop·Claude Code)를 목표로 합니다.
-> 로컬 모드는 개발 중이며 아직 실제 HY-ON에서 검증하지 않았습니다. 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중), 저장 구조는 [STORAGE.md](./docs/STORAGE.md)를 참고하세요.
-> 아래 내용 중 홈서버·ChatGPT 설명은 갈라져 나오기 전 CollegeHelper 기준입니다.
-
 <p align="center">
+  <img src="https://img.shields.io/badge/status-개발_중-F2A93B" alt="개발 중" />
   <img src="https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white" alt="Node.js 22+" />
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/MCP-Streamable_HTTP-0B5FFF" alt="Model Context Protocol" />
-  <img src="https://img.shields.io/badge/Canvas-GET_only-E72429" alt="Canvas GET only" />
-  <img src="https://img.shields.io/badge/Docker-home_server-2496ED?logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/MCP-stdio-0B5FFF" alt="MCP stdio" />
+  <img src="https://img.shields.io/badge/Canvas-읽기_전용-E72429" alt="Canvas 읽기 전용" />
 </p>
 
-## PDF를 또 올려야 하나요?
+> **개발 중입니다.** HY-ON(한양대 Canvas)에서 강의자료 목록 조회와 PDF 받기까지 실제로 확인했고, 쪽별 추출·검색·페이지 보기는 실제 자료로 검증하는 중입니다.
 
-강의자료를 질문하려면 PDF를 내려받아 채팅에 넣고, 새 채팅을 열면 또 넣어야 했습니다. 과제와 공지를 확인하려면 LMS 탭도 다시 열어야 했습니다.
+## 왜 만들었나요?
 
-![같은 강의자료를 반복해서 업로드하느라 지친 대학생](./docs/images/collegehelper-problem.png)
+강의자료로 공부하려면 LMS에 들어가 PDF를 내려받고, 채팅에 올리고, 새 채팅을 열면 또 올려야 했습니다. 자료가 여러 개면 매번 고르는 것도 일이었습니다.
 
-그래서 **LMS에서 자료를 찾는 일 자체를 ChatGPT에 맡기기로 했습니다.**
+campus-study-mcp는 **LMS에서 자료를 찾고 받는 일을 Claude에게 맡깁니다.** 받은 자료는 내 컴퓨터에 원본과 쪽별 텍스트로 남기 때문에, 다음 채팅에서는 LMS에 다시 가지 않고 바로 꺼내 씁니다.
 
 ```text
-@CollegeHelper 객체지향개발론의 note05를 불러와서 핵심 내용만 정리해줘.
-@CollegeHelper 앞으로 7일 동안 남은 미제출 과제를 알려줘.
-@CollegeHelper 최근 공지 중에서 내가 확인할 것만 골라줘.
+운영체제 강의자료 목록 보여줘.
+lec05 3~5쪽 내용을 설명해줘.
+그 그림 있는 쪽 원본으로 보여줘.
+"교착 상태"가 나오는 자료 찾아줘.
+이번 주에 내야 할 과제 있어?
 ```
 
-CollegeHelper가 과제와 공지를 바로 확인하고, 필요한 강의 PDF를 직접 가져옵니다. 한 번 읽은 자료는 홈서버에 텍스트로 보관하므로 다음 채팅에서는 다시 첨부하지 않아도 됩니다.
+## 어떻게 동작하나요?
+
+![처음 한 번만 받고, 그다음부터는 내 컴퓨터에서](./docs/images/how-it-works.png)
+
+1. **HY-ON에서 받기.** 강의자료실과 주차별 학습 모듈에서 PDF를 찾아 처음 한 번만 받습니다. LMS에는 읽기 요청만 보냅니다.
+2. **내 컴퓨터에 저장.** 과목마다 폴더 하나에 원본 PDF, 쪽별 텍스트, 받은 시각 같은 정보를 저장합니다. 자세한 구조는 [STORAGE.md](./docs/STORAGE.md)에 있습니다.
+3. **Claude에서 공부.** 필요한 쪽만 텍스트로 읽고, 그림이 중요한 쪽은 원본 페이지 이미지를 옆에 띄웁니다. 받아 둔 자료 전체에서 검색도 할 수 있습니다.
+
+서버는 사용자 컴퓨터에서 stdio MCP로 실행됩니다. 홈서버나 클라우드 저장소가 필요 없고, 강의자료는 내 컴퓨터 밖으로 나가지 않습니다.
 
 ## 할 수 있는 일
 
-| 물어보면 | CollegeHelper가 하는 일 |
-|---|---|
-| “이번 주에 뭐 내야 해?” | 과제 마감일과 내 제출 상태를 함께 확인합니다. |
-| “새 공지 있어?” | 최근 공지에서 확인할 내용만 가져옵니다. |
-| “이 과목 자료 목록 보여줘.” | LMS 강의자료실과 주차별 학습 모듈의 PDF 목록을 함께 찾습니다. |
-| “note05로 시험 공부하자.” | PDF를 직접 읽고 필요한 구간을 ChatGPT에 전달합니다. |
-| “lec 10의 12페이지 보여줘.” | 해당 PDF 페이지만 임시 PNG로 렌더링해 원본 슬라이드를 표시합니다. |
-| “다음 채팅에서도 다시 읽어줘.” | 이미 처리한 자료는 영구 캐시에서 바로 불러옵니다. |
+**강의자료**
 
-모든 기능은 읽기 전용입니다. 과제를 제출하거나 진도 상태, 성적과 LMS 데이터를 변경하지 않습니다.
+| 물어보면 | 쓰는 도구 | 하는 일 |
+|---|---|---|
+| "이 과목 자료 목록 보여줘" | `list_course_learning_resources` | 강의자료실·모듈의 PDF 목록과 받기 상태를 보여 줍니다. 30분 안에 본 목록은 다시 쓰고, 원하면 새로 가져옵니다. |
+| "lec05 3~5쪽 설명해줘" | `get_learning_resource_pages` | 쪽 번호가 붙은 텍스트를 한 번에 최대 10쪽 가져옵니다. 처음이면 그때 PDF를 받습니다. |
+| "12쪽 원본 보여줘" | `get_learning_resource_page_image` | 저장된 PDF에서 그 쪽만 이미지로 그려 보여 줍니다. |
+| "교착 상태 나오는 데 찾아줘" | `search_learning_resources` | 받아 둔 자료에서 단어를 찾아 자료·쪽·주변 문장을 알려 줍니다. |
+| "이 과목 자료 미리 다 받아 둬" | `sync_course_learning_resources` | 아직 받지 않은 PDF를 한 번에 최대 20개 받습니다. |
 
-## 실제 사용 모습
+**과목·과제·공지 (Canvas API)**
 
-### 강의자료를 직접 불러와 학습
+`list_courses`, `get_today_tasks`, `get_upcoming_tasks`, `get_announcements`, `get_assignment_context`, `get_course_modules`, `get_course_module_items`
 
-파일을 첨부하지 않아도 CollegeHelper가 원본 PDF를 찾고, ChatGPT가 실제 강의 내용을 바탕으로 설명합니다.
+모든 기능은 읽기 전용입니다. 과제 제출, 진도 변경, 성적 조회처럼 LMS 데이터를 바꾸거나 민감한 정보를 다루는 기능은 의도적으로 넣지 않았습니다.
 
-![CollegeHelper 강의자료 자동 조회 및 핵심 요약](./docs/images/collegehelper-learning-summary-redacted.png)
+## 시작하기
 
-### 과제와 학습 일정 점검
+**준비물**
 
-과제 목록과 내 제출 상태를 함께 확인하여 남은 일정을 정리합니다.
+- Node.js 22 이상
+- poppler: PDF에서 글자를 꺼내고 페이지를 그리는 도구입니다. macOS는 `brew install poppler`로 설치합니다.
+- Google Chrome: 강의자료실에 들어갈 때 씁니다. 없으면 `npx playwright install chromium`을 한 번 실행합니다.
+- Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → 새 액세스 토큰
 
-![CollegeHelper 과제 및 학습 일정 점검](./docs/images/collegehelper-task-check-redacted.png)
+**설치**
 
-> 공개 이미지에는 실제 과목명, 과제명, 마감일, 제출 상태와 세부 내용을 블러 처리했습니다.
-
-## 어떻게 이어지나요?
-
-```mermaid
-flowchart LR
-    Ask[한 문장으로 질문] --> ChatGPT[ChatGPT]
-    ChatGPT --> MCP[CollegeHelper]
-    MCP --> Canvas[과제 · 공지]
-    MCP --> Worker[강의자료 PDF]
-    Worker --> Cache[(텍스트 캐시)]
-    Canvas --> Answer[근거가 있는 답변]
-    Cache --> Answer
+```bash
+git clone https://github.com/Joinjun001/campus-study-mcp.git
+cd campus-study-mcp
+npm ci
+npm run build
 ```
 
-ChatGPT는 Secure MCP Tunnel을 통해 홈서버의 CollegeHelper를 호출합니다. Canvas 정보는 공식 API로 읽고, 별도 LTI 강의자료실과 모듈 PDF는 격리된 Playwright 워커가 처리합니다.
+**Claude Desktop에 연결**
 
-## 직접 확인한 결과
+`claude_desktop_config.json`에 아래처럼 추가합니다. 이 파일에 토큰이 들어가므로 본인만 읽을 수 있게 두세요.
 
-| 항목 | 결과 |
-|---|---:|
-| 제공 MCP 도구 | 10개 |
-| 실제 과목 강의자료 | 11개 조회 |
-| `note05.pdf` 추출 텍스트 | 24,230자 |
-| 캐시 재호출 | 약 4ms 관측 |
-| 컨테이너 재시작 후 캐시 | 유지 확인 |
-| 자동화 테스트 | 9개 파일, 25개 테스트 |
+```json
+{
+  "mcpServers": {
+    "campus-study": {
+      "command": "node",
+      "args": ["/절대경로/campus-study-mcp/dist/src/stdio.js"],
+      "env": {
+        "CANVAS_BASE_URL": "https://learning.hanyang.ac.kr",
+        "CANVAS_ACCESS_TOKEN": "<개인 액세스 토큰>"
+      }
+    }
+  }
+}
+```
 
-실제 LMS 응답 본문과 사용자 데이터는 테스트 fixture, 로그와 Git 이력에 저장하지 않았습니다.
+토큰은 채팅, 이슈, 커밋에 절대 넣지 마세요. 나중에는 `.mcpb` 패키지로 설치하고 토큰을 OS 키체인에 저장하는 방식으로 바꿀 예정입니다.
 
-## 구현에서 중요했던 것
+선택 환경 변수와 개발용 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중)에 있습니다.
 
-- 문서에 존재하는 API가 아니라 **실제 HY-ON에서 확인된 API만** 도구로 만들었습니다.
-- Canvas 기본 파일 기능이 아닌 **외부 LTI 강의자료실과 모듈 항목의 읽기 경로**를 별도로 조사했습니다.
-- 원본 PDF는 텍스트 추출 후 삭제하고, 재사용할 텍스트만 Docker 볼륨에 저장합니다.
-- 페이지 이미지는 요청할 때만 만들고 메모리에 최대 10분 보관한 뒤 삭제합니다.
-- ChatGPT에서는 MCP Apps 뷰어가 페이지 이미지를 대화 안에 표시하고, UI 미지원 클라이언트에는 표준 MCP 이미지 콘텐츠를 반환합니다.
-- Canvas 요청은 GET으로 제한하고, LTI 로그인 외의 비-GET 요청은 워커에서 차단합니다.
-- MCP 포트는 외부에 열지 않고 Secure MCP Tunnel로 연결합니다.
+## 지키는 원칙
 
-자세한 설치 방법, MCP 도구 목록과 구현 과정은 [구현 문서](./docs/IMPLEMENTATION.md)에 분리했습니다.
+- **읽기만 합니다.** Canvas에는 GET 요청만 보내고, 강의자료실 로그인 과정 외의 다른 요청은 브라우저에서 막습니다.
+- **확인된 것만 만듭니다.** 문서에 있다는 이유가 아니라, 실제 HY-ON에서 감사로 확인된 데이터만 도구로 만듭니다.
+- **내 컴퓨터에만 저장합니다.** 강의자료와 텍스트는 사용자 데이터 폴더에 본인만 읽을 수 있는 권한으로 저장합니다.
+- **실제 데이터는 기록에 남기지 않습니다.** 감사 보고서에는 과목명·제목·ID·URL·본문 없이 개수와 필드 이름만 남기고, 테스트에는 직접 만든 가짜 PDF만 씁니다.
+
+자세한 내용은 [보안 설계](./docs/SECURITY.md)를 참고하세요.
+
+## 진행 상황
+
+- [x] 로컬 stdio MCP 서버, 과목별 로컬 저장 구조
+- [x] 쪽별 텍스트 추출, 그림 위주 쪽 구분, 검색, 페이지 이미지
+- [x] HY-ON 강의자료 목록 조회와 PDF 받기 실제 확인
+- [ ] 실제 자료로 추출·검색·페이지 보기 검증
+- [ ] 자료가 바뀌었는지 판단하는 캐시 갱신 기준
+- [ ] 모듈 목록 조회 속도 개선
+- [ ] `.mcpb` 패키징과 키체인 토큰 저장
 
 ## 문서
 
-- [구현 및 실행 가이드](./docs/IMPLEMENTATION.md) (홈서버 없이 실행하는 로컬 모드 포함, 개발 중)
+- [구현 및 실행 가이드](./docs/IMPLEMENTATION.md)
 - [로컬 저장 구조](./docs/STORAGE.md)
-- [시스템 아키텍처](./docs/ARCHITECTURE.md)
 - [보안 설계](./docs/SECURITY.md)
-- [ChatGPT 플러그인 사용 흐름](./docs/CHATGPT_PLUGIN_UX.md)
-- [초기 개발 제안서](./CollegeHelper_개발_제안서.md)
+- [시스템 아키텍처](./docs/ARCHITECTURE.md)
 
-> CollegeHelper는 개인 사용을 위한 비공개 플러그인입니다. 다중 사용자, Canvas 쓰기 작업, 과제 자동 제출과 성적 조회는 의도적으로 지원하지 않습니다.
+## 출발점
+
+이 프로젝트는 홈서버와 ChatGPT 플러그인으로 만든 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에서 갈라져 나왔습니다. CollegeHelper는 그대로 유지하고, 이 저장소는 홈서버 없이 각자의 컴퓨터에서 쓰는 학생용 Claude MCP를 목표로 합니다.
