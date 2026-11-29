@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./docs/images/hero.png" alt="Campus Nest — 흩어진 강의자료, 한곳에 모아 공부하기" width="100%" />
+  <img src="./docs/images/hero.png" alt="Campus Nest — 흩어진 강의자료, 업로드 없이 바로 Claude로 공부" width="100%" />
 </p>
 
 <p align="center">
-  <strong>강의자료실, 주차별 모듈… 여기저기 흩어진 강의자료를 내 컴퓨터 한곳에 모아 Claude와 공부합니다.</strong><br />
-  PDF를 채팅에 올리지 않아도 쪽 단위로 읽고, 검색하고, 원본 페이지를 보면서 공부할 수 있어요.
+  <strong>흩어진 강의자료, 업로드 없이 바로 Claude로 공부</strong><br />
+  과목과 자료만 말하면 Claude가 LMS에서 직접 가져오고, 한 번 받은 자료는 내 컴퓨터에 모아 두고 다시 씁니다.
 </p>
 
 <p align="center">
