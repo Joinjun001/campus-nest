@@ -1,8 +1,8 @@
 {
-  "name": "college-helper",
+  "name": "campus-study-mcp",
   "version": "0.1.0",
   "private": true,
-  "description": "A secure personal college helper powered by Canvas LMS and MCP",
+  "description": "Student-focused Canvas LMS MCP: cache lecture PDFs locally and study them page by page in Claude",
   "type": "module",
   "engines": {
     "node": ">=22"

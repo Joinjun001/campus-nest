@@ -2,12 +2,17 @@
   <img src="./docs/images/collegehelper-hero.png" alt="CollegeHelper — 반복되는 PDF 업로드를 줄여 주는 개인용 LMS 도우미" width="100%" />
 </p>
 
-<h1 align="center">CollegeHelper</h1>
+<h1 align="center">campus-study-mcp</h1>
 
 <p align="center">
-  <strong>PDF를 또 올리기 싫어서, LMS를 ChatGPT에 연결했습니다.</strong><br />
-  과제 확인부터 강의자료 공부까지 한 문장으로 시작하는 개인용 Canvas MCP 플러그인
+  <strong>강의자료 PDF를 매번 올리지 않고, LMS에서 바로 꺼내 쪽 단위로 공부합니다.</strong><br />
+  학생을 위한 Canvas LMS MCP — 강의자료를 내 컴퓨터에 캐시하고 Claude에서 읽기·검색·페이지 보기
 </p>
+
+> **이 저장소는 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에서 갈라져 나온 프로젝트입니다.**
+> CollegeHelper는 홈서버 + ChatGPT 플러그인으로 계속 유지되고, 이 저장소는 홈서버 없이 사용자 컴퓨터에서 실행하는 학생용 로컬 MCP(Claude Desktop·Claude Code)를 목표로 합니다.
+> 로컬 모드는 개발 중이며 아직 실제 HY-ON에서 검증하지 않았습니다. 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중), 저장 구조는 [STORAGE.md](./docs/STORAGE.md)를 참고하세요.
+> 아래 내용 중 홈서버·ChatGPT 설명은 갈라져 나오기 전 CollegeHelper 기준입니다.
 
 <p align="center">
   <img src="https://img.shields.io/badge/Node.js-22+-339933?logo=nodedotjs&logoColor=white" alt="Node.js 22+" />
