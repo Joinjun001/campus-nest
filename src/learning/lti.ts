@@ -2,6 +2,7 @@ import { chromium, type Browser, type BrowserContext, type Page, type Response }
 import { z } from "zod";
 
 import type { CanvasClient } from "../canvas/client.js";
+import type { ModuleItemClassification } from "../storage/schemas.js";
 
 /**
  * HY-ON 외부 학습도구(LTI) 강의자료실·모듈 자료에서 PDF를 찾고 받는 공용 모듈.
@@ -102,10 +103,10 @@ export type BrowserPreference = "auto" | "chrome" | "chromium";
 /**
  * 브라우저를 띄운다. 학생 대부분은 이미 Chrome을 쓰므로 설치된 Chrome을 먼저 쓰고,
  * 없으면 Playwright Chromium을 쓴다. 둘 다 없으면 설치 방법을 알려준다.
- * COLLEGEHELPER_BROWSER=chrome|chromium으로 한쪽만 쓰게 할 수 있다.
+ * CAMPUS_NEST_BROWSER=chrome|chromium으로 한쪽만 쓰게 할 수 있다.
  */
 export async function launchPreferredBrowser(
-  preference: BrowserPreference = parseBrowserPreference(process.env["COLLEGEHELPER_BROWSER"]),
+  preference: BrowserPreference = parseBrowserPreference(process.env["CAMPUS_NEST_BROWSER"]),
   launch: (options: { headless: boolean; channel?: string }) => Promise<Browser> = (options) => chromium.launch(options),
 ): Promise<Browser> {
   const attempts: { channel?: string }[] = preference === "chrome"
@@ -205,20 +206,102 @@ interface ResourceSession {
 
 const MaxPdfBytes = 75 * 1024 * 1024;
 
+/** PDF가 아니었던 모듈 항목을 다시 열어 볼 때까지의 기간 */
+export const NotPdfRecheckMs = 7 * 24 * 60 * 60 * 1000;
+
+/** 모듈 항목 판별 결과를 저장하는 곳. 로컬 모드에서는 MaterialStore가 과목 폴더에 저장한다. */
+export interface ModuleItemKindStore {
+  readModuleItemKinds(courseId: string): Promise<Record<string, ModuleItemClassification>>;
+  writeModuleItemKinds(courseId: string, items: Record<string, ModuleItemClassification>): Promise<void>;
+}
+
+export interface LtiResourceFetcherOptions {
+  moduleItemKinds?: ModuleItemKindStore;
+  now?: () => Date;
+}
+
+export interface ListResourcesOptions {
+  /** PDF가 아니라고 기억해 둔 모듈 항목도 다시 열어 본다. */
+  recheck?: boolean;
+}
+
+export interface ModuleCheckPlan<T extends { moduleItemId: string }> {
+  /** 예전에 PDF로 확인돼 다시 열지 않는 항목 */
+  knownPdf: T[];
+  /** 브라우저로 열어 확인할 항목 */
+  check: T[];
+  /** 이번 조회에서 그대로 유지할 판별 결과 */
+  keep: Record<string, ModuleItemClassification>;
+}
+
+/** 저장된 판별 결과를 보고 이번에 열어 볼 모듈 항목을 고른다. 지금 모듈에 없는 항목의 결과는 버린다. */
+export function planModuleChecks<T extends { moduleItemId: string }>(
+  candidates: readonly T[],
+  known: Readonly<Record<string, ModuleItemClassification>>,
+  now: Date,
+  recheck: boolean,
+): ModuleCheckPlan<T> {
+  const plan: ModuleCheckPlan<T> = { knownPdf: [], check: [], keep: {} };
+  for (const candidate of candidates) {
+    const previous = known[candidate.moduleItemId];
+    if (previous?.kind === "pdf") {
+      plan.knownPdf.push(candidate);
+      plan.keep[candidate.moduleItemId] = previous;
+      continue;
+    }
+    const age = previous ? now.getTime() - new Date(previous.checkedAt).getTime() : Number.POSITIVE_INFINITY;
+    if (previous?.kind === "not_pdf" && !recheck && age >= 0 && age < NotPdfRecheckMs) {
+      plan.keep[candidate.moduleItemId] = previous;
+      continue;
+    }
+    plan.check.push(candidate);
+  }
+  return plan;
+}
+
+function moduleResource(candidate: ModuleCandidate): LtiResource {
+  return {
+    resourceLocator: `module-item:${candidate.moduleItemId}`,
+    location: "module_item",
+    resourceId: null,
+    moduleId: candidate.moduleId,
+    moduleItemId: candidate.moduleItemId,
+    moduleName: candidate.moduleName,
+    title: candidate.title,
+    fileName: null,
+    contentType: "application/pdf",
+    position: candidate.position,
+    modulePosition: candidate.modulePosition,
+    published: null,
+    pdfAvailable: true,
+    raw: candidate.raw,
+  };
+}
+
 export class LtiResourceFetcher {
   private readonly canvasOrigin: string;
+  private readonly moduleItemKinds: ModuleItemKindStore | undefined;
+  private readonly now: () => Date;
 
   constructor(
     private readonly client: CanvasClient,
     canvasBaseUrl: string,
     private readonly browsers: BrowserProvider,
     private readonly maxPages = 10,
+    options: LtiResourceFetcherOptions = {},
   ) {
     this.canvasOrigin = new URL(canvasBaseUrl).origin;
+    this.moduleItemKinds = options.moduleItemKinds;
+    this.now = options.now ?? (() => new Date());
   }
 
-  /** 강의자료실과 주차별 모듈에서 열람 가능한 PDF 목록을 찾는다. */
-  async listResources(courseId: string): Promise<LtiResource[]> {
+  /**
+   * 강의자료실과 주차별 모듈에서 열람 가능한 PDF 목록을 찾는다.
+   *
+   * 모듈 항목은 열어 봐야 PDF인지 알 수 있어 항목마다 몇 초씩 걸린다. 그래서 판별 결과를 저장해 두고,
+   * PDF로 확인된 항목은 다시 열지 않고, PDF가 아닌 항목은 일주일 동안 건너뛴다. recheck면 PDF가 아니었던 항목을 다시 연다.
+   */
+  async listResources(courseId: string, options: ListResourcesOptions = {}): Promise<LtiResource[]> {
     IdSchema.parse(courseId);
     return this.browsers.use(async (browser) => {
       const courseResources = await this.loadCourseResources(browser, courseId).catch((error: unknown) => {
@@ -226,12 +309,29 @@ export class LtiResourceFetcher {
         throw error;
       });
       const candidates = await this.loadModuleCandidates(courseId);
-      const moduleResources = (await mapConcurrent(candidates, 3, async (candidate) => {
-        const session = await this.openModulePdf(browser, courseId, candidate, 12_000).catch(() => null);
-        if (!session) return null;
-        await session.context.close();
-        return session.resource;
-      })).filter((item): item is LtiResource => item !== null);
+      const known = this.moduleItemKinds ? await this.moduleItemKinds.readModuleItemKinds(courseId) : {};
+      const plan = planModuleChecks(candidates, known, this.now(), options.recheck ?? false);
+      const checkedAt = this.now().toISOString();
+      const outcomes = await mapConcurrent(plan.check, 3, async (candidate) => {
+        try {
+          const session = await this.openModulePdf(browser, courseId, candidate, 12_000);
+          if (!session) return { candidate, kind: "not_pdf" as const };
+          await session.context.close();
+          return { candidate, kind: "pdf" as const };
+        } catch {
+          // 일시적인 실패일 수 있으므로 판별 결과를 남기지 않고 다음 목록 조회 때 다시 연다.
+          return { candidate, kind: null };
+        }
+      });
+      const kinds = { ...plan.keep };
+      for (const outcome of outcomes) {
+        if (outcome.kind) kinds[outcome.candidate.moduleItemId] = { kind: outcome.kind, checkedAt };
+      }
+      if (this.moduleItemKinds) await this.moduleItemKinds.writeModuleItemKinds(courseId, kinds);
+      const moduleResources = [
+        ...plan.knownPdf,
+        ...outcomes.filter((outcome) => outcome.kind === "pdf").map((outcome) => outcome.candidate),
+      ].map(moduleResource);
       return [...courseResources, ...moduleResources].sort(compareResources);
     });
   }
@@ -396,22 +496,7 @@ export class LtiResourceFetcher {
         context,
         page,
         pdfResponse,
-        resource: {
-          resourceLocator: `module-item:${candidate.moduleItemId}`,
-          location: "module_item",
-          resourceId: null,
-          moduleId: candidate.moduleId,
-          moduleItemId: candidate.moduleItemId,
-          moduleName: candidate.moduleName,
-          title: candidate.title,
-          fileName: null,
-          contentType: "application/pdf",
-          position: candidate.position,
-          modulePosition: candidate.modulePosition,
-          published: null,
-          pdfAvailable: true,
-          raw: candidate.raw,
-        },
+        resource: moduleResource(candidate),
       };
     } catch (error) {
       await context.close();

@@ -25,7 +25,7 @@ export function createCollegeHelperMcpServer(
   service: CanvasService,
   learning?: LearningResourceClient | LocalLearningService,
 ): McpServer {
-  const server = new McpServer({ name: "CollegeHelper", version: "0.1.0" });
+  const server = new McpServer({ name: "Campus Nest", version: "0.1.0" });
 
   server.registerTool("list_courses", {
     title: "수강 과목 조회",
@@ -166,7 +166,7 @@ const PageImageToolMeta = {
 function registerPageImageWidget(server: McpServer): void {
   server.registerResource("강의자료 PDF 페이지 뷰어", pageImageWidgetUri, {
     title: "강의자료 PDF 페이지 뷰어",
-    description: "CollegeHelper가 렌더링한 PDF 한 페이지를 대화 안에 표시합니다.",
+    description: "Campus Nest가 렌더링한 PDF 한 페이지를 대화 안에 표시합니다.",
     mimeType: "text/html;profile=mcp-app",
   }, () => Promise.resolve({
     contents: [{

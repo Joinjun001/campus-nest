@@ -1,4 +1,4 @@
-# CollegeHelper 보안 설계
+# Campus Nest 보안 설계
 
 ## 보호 대상
 

@@ -94,6 +94,8 @@ describe("LocalLearningService", () => {
     await learning.listResources("12345");
     await learning.listResources("12345", true);
     expect(fetcher.listResources).toHaveBeenCalledTimes(3);
+    expect(fetcher.listResources).toHaveBeenNthCalledWith(2, "12345", { recheck: false });
+    expect(fetcher.listResources).toHaveBeenNthCalledWith(3, "12345", { recheck: true });
   });
 
   it("처음 읽을 때만 PDF를 받고 이후에는 로컬에서 읽는다", async () => {

@@ -20,15 +20,16 @@ const client = new CanvasClient({
   timeoutMs: config.requestTimeoutMs,
 });
 const service = new CanvasService(client, config.auditMaxPages);
-const idleMs = Number.parseInt(process.env["COLLEGEHELPER_BROWSER_IDLE_MS"] ?? "", 10);
+const idleMs = Number.parseInt(process.env["CAMPUS_NEST_BROWSER_IDLE_MS"] ?? "", 10);
 const browsers = new LazyBrowserManager(Number.isSafeInteger(idleMs) && idleMs >= 10_000 ? idleMs : 5 * 60_000);
-const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages);
 const dataDir = resolveDataDir();
-const learning = new LocalLearningService(new MaterialStore(dataDir), fetcher);
+const store = new MaterialStore(dataDir);
+const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages, { moduleItemKinds: store });
+const learning = new LocalLearningService(store, fetcher);
 
 const server = createCollegeHelperMcpServer(service, learning);
 await server.connect(new StdioServerTransport());
-process.stderr.write(`CollegeHelper 로컬 모드 시작 (데이터 폴더: ${dataDir})\n`);
+process.stderr.write(`Campus Nest 로컬 모드 시작 (데이터 폴더: ${dataDir})\n`);
 
 let shuttingDown = false;
 async function shutdown(): Promise<void> {

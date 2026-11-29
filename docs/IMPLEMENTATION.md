@@ -1,6 +1,6 @@
-# CollegeHelper 구현 및 실행 가이드
+# Campus Nest 구현 및 실행 가이드
 
-이 문서는 CollegeHelper의 기술 구성, MCP 도구, 로컬 설정과 홈서버 배포 방법을 정리합니다. 프로젝트의 배경과 실제 사용 모습은 [메인 README](../README.md)에서 확인할 수 있습니다.
+이 문서는 Campus Nest의 기술 구성, MCP 도구, 로컬 설정과 홈서버 배포 방법을 정리합니다. 프로젝트의 배경과 실제 사용 모습은 [메인 README](../README.md)에서 확인할 수 있습니다.
 
 ## 구현 범위
 
@@ -62,7 +62,7 @@
 
 필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`, macOS는 `brew install poppler`), Google Chrome.
 
-브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `COLLEGEHELPER_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
+브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `CAMPUS_NEST_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
 
 ```bash
 npm ci
@@ -74,9 +74,9 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 ```json
 {
   "mcpServers": {
-    "collegehelper": {
+    "campus-nest": {
       "command": "node",
-      "args": ["/절대경로/CollegeHelper/dist/src/stdio.js"],
+      "args": ["/절대경로/campus-nest/dist/src/stdio.js"],
       "env": {
         "CANVAS_BASE_URL": "https://<HY-ON 주소>",
         "CANVAS_ACCESS_TOKEN": "<개인 액세스 토큰>"
@@ -88,9 +88,9 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---|---|
-| `COLLEGEHELPER_DATA_DIR` | OS 앱 데이터 폴더 | 강의자료 저장 위치 |
-| `COLLEGEHELPER_BROWSER_IDLE_MS` | `300000` (5분) | 마지막 사용 후 브라우저를 닫을 때까지의 시간 |
-| `COLLEGEHELPER_BROWSER` | `auto` | `auto`(Chrome 먼저, 없으면 Chromium), `chrome`, `chromium` |
+| `CAMPUS_NEST_DATA_DIR` | OS 앱 데이터 폴더 | 강의자료 저장 위치 |
+| `CAMPUS_NEST_BROWSER_IDLE_MS` | `300000` (5분) | 마지막 사용 후 브라우저를 닫을 때까지의 시간 |
+| `CAMPUS_NEST_BROWSER` | `auto` | `auto`(Chrome 먼저, 없으면 Chromium), `chrome`, `chromium` |
 
 개발 중에는 `.env`를 둔 채 `npm run dev:stdio`로 실행할 수 있습니다.
 

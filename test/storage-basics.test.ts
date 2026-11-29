@@ -15,15 +15,15 @@ afterEach(async () => {
 
 describe("데이터 폴더 결정", () => {
   it("명시한 폴더 → 플러그인 데이터 폴더 → OS 기본 폴더 순서로 고른다", () => {
-    expect(resolveDataDir({ COLLEGEHELPER_DATA_DIR: "/x", CLAUDE_PLUGIN_DATA: "/y" }, "linux", "/home/a")).toBe("/x");
+    expect(resolveDataDir({ CAMPUS_NEST_DATA_DIR: "/x", CLAUDE_PLUGIN_DATA: "/y" }, "linux", "/home/a")).toBe("/x");
     expect(resolveDataDir({ CLAUDE_PLUGIN_DATA: "/y" }, "linux", "/home/a")).toBe("/y");
-    expect(resolveDataDir({}, "darwin", "/Users/a")).toBe("/Users/a/Library/Application Support/CollegeHelper");
-    expect(resolveDataDir({}, "linux", "/home/a")).toBe("/home/a/.local/share/collegehelper");
-    expect(resolveDataDir({ XDG_DATA_HOME: "/data" }, "linux", "/home/a")).toBe("/data/collegehelper");
+    expect(resolveDataDir({}, "darwin", "/Users/a")).toBe("/Users/a/Library/Application Support/CampusNest");
+    expect(resolveDataDir({}, "linux", "/home/a")).toBe("/home/a/.local/share/campus-nest");
+    expect(resolveDataDir({ XDG_DATA_HOME: "/data" }, "linux", "/home/a")).toBe("/data/campus-nest");
   });
 
   it("빈 문자열 환경 변수는 무시한다", () => {
-    expect(resolveDataDir({ COLLEGEHELPER_DATA_DIR: "  " }, "linux", "/home/a")).toBe("/home/a/.local/share/collegehelper");
+    expect(resolveDataDir({ CAMPUS_NEST_DATA_DIR: "  " }, "linux", "/home/a")).toBe("/home/a/.local/share/campus-nest");
   });
 });
 
