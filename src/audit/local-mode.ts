@@ -1,0 +1,73 @@
+import type { PageKind } from "../storage/schemas.js";
+
+/**
+ * 로컬 모드 감사 보고서용 비식별 요약 함수.
+ * 보고서에는 값이 아니라 필드 이름, 개수, 있음/없음만 남긴다.
+ */
+
+const FreshnessKeyPattern = /updated|modified|created|revision|version|size|bytes|hash|etag|checksum|md5|sha/i;
+const MaxKeyDepth = 2;
+
+/** 원본 항목들에 나타난 필드 경로(값 없이)를 모은다. 중첩 객체는 두 단계까지 `a.b` 형태로 적는다. */
+export function collectKeyPaths(items: readonly Record<string, unknown>[]): string[] {
+  const paths = new Set<string>();
+  const walk = (value: unknown, prefix: string, depth: number) => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return;
+    for (const [key, child] of Object.entries(value)) {
+      const path = prefix ? `${prefix}.${key}` : key;
+      paths.add(path);
+      if (depth + 1 < MaxKeyDepth) walk(child, path, depth + 1);
+    }
+  };
+  for (const item of items) walk(item, "", 0);
+  return [...paths].sort();
+}
+
+/** 캐시 갱신 판단에 쓸 수 있어 보이는 필드 이름 */
+export function freshnessCandidates(keyPaths: readonly string[]): string[] {
+  return keyPaths.filter((path) => FreshnessKeyPattern.test(path.split(".").at(-1) ?? ""));
+}
+
+export interface HeaderPresence {
+  lastModified: boolean;
+  etag: boolean;
+  contentLength: boolean;
+  cacheControl: boolean;
+}
+
+export function headerPresence(headers: Record<string, string>): HeaderPresence {
+  const keys = new Set(Object.keys(headers).map((key) => key.toLowerCase()));
+  return {
+    lastModified: keys.has("last-modified"),
+    etag: keys.has("etag"),
+    contentLength: keys.has("content-length"),
+    cacheControl: keys.has("cache-control"),
+  };
+}
+
+export function kindDistribution(kinds: readonly PageKind[]): Record<PageKind, number> {
+  const result: Record<PageKind, number> = { text: 0, visual: 0, empty: 0 };
+  for (const kind of kinds) result[kind] += 1;
+  return result;
+}
+
+/** 크기는 정확한 값 대신 구간으로만 남긴다. */
+export function sizeBucket(bytes: number): string {
+  const mb = bytes / (1024 * 1024);
+  if (mb < 1) return "<1MB";
+  if (mb < 5) return "1-5MB";
+  if (mb < 20) return "5-20MB";
+  return ">=20MB";
+}
+
+/** 글자 수 분포. 판정 기준(80자)을 조정할 때 참고한다. */
+export function charHistogram(chars: readonly number[]): Record<string, number> {
+  const buckets: [string, (value: number) => boolean][] = [
+    ["0", (value) => value === 0],
+    ["1-39", (value) => value >= 1 && value < 40],
+    ["40-79", (value) => value >= 40 && value < 80],
+    ["80-199", (value) => value >= 80 && value < 200],
+    ["200+", (value) => value >= 200],
+  ];
+  return Object.fromEntries(buckets.map(([label, test]) => [label, chars.filter(test).length]));
+}

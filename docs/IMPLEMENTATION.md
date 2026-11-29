@@ -92,6 +92,18 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 
 개발 중에는 `.env`를 둔 채 `npm run dev:stdio`로 실행할 수 있습니다.
 
+### 로컬 모드 감사
+
+실제 HY-ON에서 로컬 모드 흐름(목록 → PDF 받기 → 쪽별 추출 → 1쪽 렌더링)을 한 번 돌려 보고, 캐시 갱신 기준과 그림 페이지 판정 기준을 정하는 데 필요한 정보만 남깁니다.
+
+```bash
+npm run audit:local
+```
+
+- 활성 과목 중 `AUDIT_MAX_COURSES`개(기본 3)를 확인하고, 과목마다 강의자료실·모듈 자료를 하나씩만 받습니다.
+- 보고서(`reports/local-mode-audit-*.json`)에는 과목명·자료 제목·ID·URL·본문을 남기지 않고, 필드 이름·개수·헤더 유무·크기 구간·쪽 종류 분포·소요 시간만 남깁니다.
+- 받은 PDF는 임시 폴더에서 처리한 뒤 지웁니다.
+
 ## 로컬 준비
 
 Node.js 22 이상이 필요합니다.
