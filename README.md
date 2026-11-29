@@ -97,6 +97,8 @@ npm run build
 }
 ```
 
+Claude Desktop은 터미널의 PATH를 물려받지 않습니다. `node`나 poppler를 brew·conda·nvm으로 설치했다면 `command`에 `which node` 결과를 그대로 넣고, `env`에 poppler가 있는 폴더를 PATH로 넣어 주세요. 예: `"PATH": "/opt/anaconda3/bin:/opt/homebrew/bin:/usr/bin:/bin"`
+
 토큰은 채팅, 이슈, 커밋에 절대 넣지 마세요. 나중에는 `.mcpb` 패키지로 설치하고 토큰을 OS 키체인에 저장하는 방식으로 바꿀 예정입니다.
 
 선택 환경 변수와 개발용 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중)에 있습니다.
