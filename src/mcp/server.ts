@@ -6,6 +6,7 @@ import { seoulDayRange, todayInSeoul } from "../canvas/service.js";
 import type { CanvasService } from "../canvas/service.js";
 import type { LearningResourceClient, LearningResourcePageImage } from "../learning/client.js";
 import { LocalLearningService } from "../learning/local.js";
+import { BrowserUnavailableError } from "../learning/lti.js";
 import { MaterialStoreError } from "../storage/store.js";
 import { pageImageWidgetHtml, pageImageWidgetUri } from "./page-image-widget.js";
 
@@ -268,7 +269,7 @@ async function toolCall(callback: () => Promise<Record<string, unknown>>): Promi
 
 function safeErrorMessage(error: unknown): string {
   if (error instanceof CanvasError) return error.message;
-  if (error instanceof MaterialStoreError) return error.message;
+  if (error instanceof MaterialStoreError || error instanceof BrowserUnavailableError) return error.message;
   if (error instanceof Error && error.message.startsWith("요청한 과제를")) return error.message;
   if (error instanceof Error && /learning worker|fetch failed|aborted/i.test(error.message)) return "강의자료 처리 서비스에 연결하지 못했습니다.";
   return "LMS 데이터를 조회하는 중 오류가 발생했습니다.";

@@ -78,6 +78,41 @@ export class StaticBrowserProvider implements BrowserProvider {
   }
 }
 
+export type BrowserPreference = "auto" | "chrome" | "chromium";
+
+/**
+ * 브라우저를 띄운다. 학생 대부분은 이미 Chrome을 쓰므로 설치된 Chrome을 먼저 쓰고,
+ * 없으면 Playwright Chromium을 쓴다. 둘 다 없으면 설치 방법을 알려준다.
+ * COLLEGEHELPER_BROWSER=chrome|chromium으로 한쪽만 쓰게 할 수 있다.
+ */
+export async function launchPreferredBrowser(
+  preference: BrowserPreference = parseBrowserPreference(process.env["COLLEGEHELPER_BROWSER"]),
+  launch: (options: { headless: boolean; channel?: string }) => Promise<Browser> = (options) => chromium.launch(options),
+): Promise<Browser> {
+  const attempts: { channel?: string }[] = preference === "chrome"
+    ? [{ channel: "chrome" }]
+    : preference === "chromium" ? [{}] : [{ channel: "chrome" }, {}];
+  for (const attempt of attempts) {
+    try {
+      return await launch({ headless: true, ...attempt });
+    } catch {
+      // 다음 후보로 넘어간다.
+    }
+  }
+  throw new BrowserUnavailableError();
+}
+
+export function parseBrowserPreference(value: string | undefined): BrowserPreference {
+  return value === "chrome" || value === "chromium" ? value : "auto";
+}
+
+export class BrowserUnavailableError extends Error {
+  constructor() {
+    super("강의자료를 받을 브라우저를 찾지 못했습니다. Google Chrome을 설치하거나 `npx playwright install chromium`을 실행하세요.");
+    this.name = "BrowserUnavailableError";
+  }
+}
+
 /**
  * 필요할 때만 브라우저를 띄우고, 마지막 사용 후 idleMs 동안 쓰지 않으면 닫는다. 로컬 모드용.
  * 사용 중인 작업이 있으면 닫지 않는다.
@@ -89,7 +124,7 @@ export class LazyBrowserManager implements BrowserProvider {
 
   constructor(
     private readonly idleMs = 5 * 60_000,
-    private readonly launch: () => Promise<Browser> = () => chromium.launch({ headless: true }),
+    private readonly launch: () => Promise<Browser> = () => launchPreferredBrowser(),
   ) {}
 
   async use<T>(task: (browser: Browser) => Promise<T>): Promise<T> {

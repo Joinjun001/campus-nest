@@ -4,12 +4,13 @@ import { join } from "node:path";
 
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
+import type { Browser } from "playwright";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasClient } from "../src/canvas/client.js";
 import { CanvasService } from "../src/canvas/service.js";
 import { LocalLearningService, type ResourceFetcher } from "../src/learning/local.js";
-import { LazyBrowserManager, type LtiResource } from "../src/learning/lti.js";
+import { BrowserUnavailableError, LazyBrowserManager, launchPreferredBrowser, parseBrowserPreference, type LtiResource } from "../src/learning/lti.js";
 import { createCollegeHelperMcpServer } from "../src/mcp/server.js";
 import { MaterialStore } from "../src/storage/store.js";
 
@@ -269,5 +270,37 @@ describe("LazyBrowserManager", () => {
     await expect(manager.use(() => Promise.resolve(1))).rejects.toThrow("no chromium");
     await expect(manager.use(() => Promise.resolve(2))).resolves.toBe(2);
     await manager.close();
+  });
+});
+
+describe("launchPreferredBrowser", () => {
+  const fakeBrowser = { close: vi.fn() } as unknown as Browser;
+
+  it("설치된 Chrome을 먼저 쓴다", async () => {
+    const launch = vi.fn().mockResolvedValue(fakeBrowser);
+    await expect(launchPreferredBrowser("auto", launch)).resolves.toBe(fakeBrowser);
+    expect(launch).toHaveBeenCalledTimes(1);
+    expect(launch).toHaveBeenCalledWith({ headless: true, channel: "chrome" });
+  });
+
+  it("Chrome이 없으면 Playwright Chromium을 쓴다", async () => {
+    const launch = vi.fn().mockRejectedValueOnce(new Error("no chrome")).mockResolvedValue(fakeBrowser);
+    await expect(launchPreferredBrowser("auto", launch)).resolves.toBe(fakeBrowser);
+    expect(launch).toHaveBeenLastCalledWith({ headless: true });
+  });
+
+  it("둘 다 없으면 설치 방법을 알려주는 오류를 낸다", async () => {
+    const launch = vi.fn().mockRejectedValue(new Error("missing"));
+    await expect(launchPreferredBrowser("auto", launch)).rejects.toBeInstanceOf(BrowserUnavailableError);
+    await expect(launchPreferredBrowser("auto", launch)).rejects.toThrow("Google Chrome을 설치");
+  });
+
+  it("환경 변수로 한쪽만 쓰게 할 수 있다", async () => {
+    const launch = vi.fn().mockResolvedValue(fakeBrowser);
+    await launchPreferredBrowser("chromium", launch);
+    expect(launch).toHaveBeenCalledWith({ headless: true });
+    expect(parseBrowserPreference("chrome")).toBe("chrome");
+    expect(parseBrowserPreference("firefox")).toBe("auto");
+    expect(parseBrowserPreference(undefined)).toBe("auto");
   });
 });
