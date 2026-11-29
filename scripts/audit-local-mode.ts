@@ -73,7 +73,7 @@ const client = new CanvasClient({ baseUrl: config.canvasBaseUrl, accessToken: co
 const browsers = new LazyBrowserManager(60_000);
 const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages);
 await preflight();
-const workDir = await mkdtemp(join(tmpdir(), "campus-study-audit-"));
+const workDir = await mkdtemp(join(tmpdir(), "campus-nest-audit-"));
 const store = new MaterialStore(workDir);
 
 try {

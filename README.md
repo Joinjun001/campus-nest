@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="./docs/images/hero.png" alt="campus-study-mcp — 강의자료 PDF, 이제 다시 올리지 마세요" width="100%" />
+  <img src="./docs/images/hero.png" alt="Campus Nest — 흩어진 강의자료, 한곳에 모아 공부하기" width="100%" />
 </p>
 
 <p align="center">
-  <strong>학생을 위한 Canvas LMS 로컬 MCP</strong><br />
-  강의자료 PDF를 내 컴퓨터에 한 번만 받아 두고, Claude에서 쪽 단위로 읽고, 검색하고, 원본 페이지를 보면서 공부합니다.
+  <strong>강의자료실, 주차별 모듈… 여기저기 흩어진 강의자료를 내 컴퓨터 한곳에 모아 Claude와 공부합니다.</strong><br />
+  PDF를 채팅에 올리지 않아도 쪽 단위로 읽고, 검색하고, 원본 페이지를 보면서 공부할 수 있어요.
 </p>
 
 <p align="center">
@@ -19,9 +19,9 @@
 
 ## 왜 만들었나요?
 
-강의자료로 공부하려면 LMS에 들어가 PDF를 내려받고, 채팅에 올리고, 새 채팅을 열면 또 올려야 했습니다. 자료가 여러 개면 매번 고르는 것도 일이었습니다.
+강의자료로 공부하려면 LMS에 들어가 PDF를 내려받고, 채팅에 올리고, 새 채팅을 열면 또 올려야 했습니다. 게다가 교수님마다 자료를 올리는 곳이 달라서(강의자료실, 주차별 학습 모듈) 찾는 것부터 일이었습니다.
 
-campus-study-mcp는 **LMS에서 자료를 찾고 받는 일을 Claude에게 맡깁니다.** 받은 자료는 내 컴퓨터에 원본과 쪽별 텍스트로 남기 때문에, 다음 채팅에서는 LMS에 다시 가지 않고 바로 꺼내 씁니다.
+Campus Nest는 **LMS에서 자료를 찾고 받는 일을 Claude에게 맡깁니다.** 받은 자료는 내 컴퓨터에 원본과 쪽별 텍스트로 남기 때문에, 다음 채팅에서는 LMS에 다시 가지 않고 바로 꺼내 씁니다.
 
 ```text
 운영체제 강의자료 목록 보여줘.
@@ -71,8 +71,8 @@ lec05 3~5쪽 내용을 설명해줘.
 **설치**
 
 ```bash
-git clone https://github.com/Joinjun001/campus-study-mcp.git
-cd campus-study-mcp
+git clone https://github.com/Joinjun001/campus-nest.git
+cd campus-nest
 npm ci
 npm run build
 ```
@@ -84,9 +84,9 @@ npm run build
 ```json
 {
   "mcpServers": {
-    "campus-study": {
+    "campus-nest": {
       "command": "node",
-      "args": ["/절대경로/campus-study-mcp/dist/src/stdio.js"],
+      "args": ["/절대경로/campus-nest/dist/src/stdio.js"],
       "env": {
         "CANVAS_BASE_URL": "https://learning.hanyang.ac.kr",
         "CANVAS_ACCESS_TOKEN": "<개인 액세스 토큰>"

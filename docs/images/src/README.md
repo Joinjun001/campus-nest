@@ -1,6 +1,6 @@
 # README 이미지 원본
 
-`hero.html`, `flow.html`, `social.html`은 README 이미지의 원본입니다. 그림은 직접 그린 SVG이고, 글꼴은 npm의 `@fontsource/bungee`, `@fontsource/jua`, `@fontsource/gaegu`(모두 SIL OFL)를 씁니다.
+`hero.html`, `flow.html`, `social.html`은 README 대표 이미지, 작동 방식 그림, GitHub 소셜 미리보기의 원본입니다. 그림은 직접 그린 SVG이고, 글꼴은 npm의 `@fontsource/bungee`, `@fontsource/jua`, `@fontsource/gaegu`(모두 SIL OFL)를 씁니다.
 
 다시 만들 때:
 
