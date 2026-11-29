@@ -66,6 +66,25 @@ export class LtiError extends Error {
   }
 }
 
+/** 어느 단계에서 실패했는지 남기는 오류. 감사 보고서에서 원인을 좁히는 데 쓴다(URL·응답 내용은 담지 않음). */
+export type LtiStage = "launch" | "find_pdf" | "fetch_pdf";
+
+export class LtiStageError extends Error {
+  constructor(readonly stage: LtiStage, override readonly cause: unknown) {
+    super(`learning resource failed at ${stage}`);
+    this.name = "LtiStageError";
+  }
+}
+
+async function stage<T>(name: LtiStage, task: () => Promise<T>): Promise<T> {
+  try {
+    return await task();
+  } catch (error) {
+    if (error instanceof LtiStageError) throw error;
+    throw new LtiStageError(name, error);
+  }
+}
+
 export interface BrowserProvider {
   use<T>(task: (browser: Browser) => Promise<T>): Promise<T>;
 }
@@ -222,19 +241,21 @@ export class LtiResourceFetcher {
     IdSchema.parse(courseId);
     LocatorSchema.parse(locator);
     return this.browsers.use(async (browser) => {
-      const session = await this.openResource(browser, courseId, locator);
+      const session = await stage("launch", () => this.openResource(browser, courseId, locator));
       try {
-        const pdfResponse = session.pdfResponse ?? await clickAndWaitForPdf(session);
-        const pdfUrl = new URL(pdfResponse.url());
-        if (!isAllowedPdf(pdfUrl)) throw new LtiError(502);
-        const download = await session.context.request.get(pdfUrl.toString(), { failOnStatusCode: false, timeout: 60_000 });
-        const bytes = await download.body();
-        const headers = download.headers();
-        if (download.status() !== 200
-          || !(headers["content-type"] ?? "").toLowerCase().startsWith("application/pdf")
-          || bytes.length === 0 || bytes.length > MaxPdfBytes
-          || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") throw new LtiError(502);
-        return { resource: session.resource, bytes, headers };
+        const pdfResponse = session.pdfResponse ?? await stage("find_pdf", () => clickAndWaitForPdf(session));
+        return await stage("fetch_pdf", async () => {
+          const pdfUrl = new URL(pdfResponse.url());
+          if (!isAllowedPdf(pdfUrl)) throw new LtiError(502);
+          const download = await session.context.request.get(pdfUrl.toString(), { failOnStatusCode: false, timeout: 60_000 });
+          const bytes = await download.body();
+          const headers = download.headers();
+          if (download.status() !== 200) throw new LtiError(download.status());
+          if (!(headers["content-type"] ?? "").toLowerCase().startsWith("application/pdf")
+            || bytes.length === 0 || bytes.length > MaxPdfBytes
+            || bytes.subarray(0, 5).toString("ascii") !== "%PDF-") throw new LtiError(502);
+          return { resource: session.resource, bytes, headers };
+        });
       } finally {
         await session.context.close();
       }
@@ -425,16 +446,54 @@ export class LtiResourceFetcher {
 }
 
 async function clickAndWaitForPdf(session: ResourceSession): Promise<Response> {
-  const responsePromise = session.page.waitForResponse((response) => {
+  // 자료를 누르면 PDF가 새 탭(팝업)에서 열릴 수 있으므로 페이지가 아니라 컨텍스트 전체의 응답을 기다린다.
+  const responsePromise = waitForContextResponse(session.context, (response) => {
     try {
       return response.request().method() === "GET"
         && response.status() >= 200 && response.status() < 300
         && isAllowedPdf(new URL(response.url()));
     }
     catch { return false; }
-  }, { timeout: 45_000 });
-  await session.page.getByText(session.resource.title, { exact: true }).first().click({ noWaitAfter: true, timeout: 10_000 });
-  return responsePromise;
+  }, 45_000);
+  try {
+    await session.page.getByText(session.resource.title, { exact: true }).first().click({ noWaitAfter: true, timeout: 10_000 });
+  } catch (error) {
+    responsePromise.cancel();
+    throw error;
+  }
+  return responsePromise.promise;
+}
+
+function waitForContextResponse(
+  context: BrowserContext,
+  predicate: (response: Response) => boolean,
+  timeoutMs: number,
+): { promise: Promise<Response>; cancel: () => void } {
+  let cancel: () => void = () => undefined;
+  const promise = new Promise<Response>((resolve, reject) => {
+    const onResponse = (response: Response) => {
+      if (!predicate(response)) return;
+      cleanup();
+      resolve(response);
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      const error = new Error(`PDF 응답을 ${timeoutMs}ms 안에 받지 못했습니다.`);
+      error.name = "TimeoutError";
+      reject(error);
+    }, timeoutMs);
+    const cleanup = () => {
+      clearTimeout(timer);
+      context.off("response", onResponse);
+    };
+    cancel = () => {
+      cleanup();
+      reject(new Error("cancelled"));
+    };
+    context.on("response", onResponse);
+  });
+  promise.catch(() => undefined);
+  return { promise, cancel };
 }
 
 export function isAllowedPdf(url: URL): boolean {

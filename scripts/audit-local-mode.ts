@@ -1,7 +1,9 @@
+import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { performance } from "node:perf_hooks";
+import { promisify } from "node:util";
 
 import {
   charHistogram,
@@ -10,6 +12,8 @@ import {
   headerPresence,
   kindDistribution,
   sizeBucket,
+  summarizeError,
+  type ErrorSummary,
   type HeaderPresence,
 } from "../src/audit/local-mode.js";
 import { CanvasClient } from "../src/canvas/client.js";
@@ -32,7 +36,7 @@ import { MaterialStore } from "../src/storage/store.js";
 interface DownloadCheck {
   location: LtiResource["location"];
   ok: boolean;
-  error?: string;
+  error?: ErrorSummary;
   sizeBucket?: string;
   headers?: HeaderPresence;
   pageCount?: number;
@@ -46,7 +50,7 @@ interface DownloadCheck {
 interface CourseReport {
   course: string;
   listOk: boolean;
-  listError?: string;
+  listError?: ErrorSummary;
   listMs?: number;
   counts?: { courseResource: number; moduleItem: number };
   keyPaths?: { courseResource: string[]; moduleItem: string[] };
@@ -54,11 +58,13 @@ interface CourseReport {
   downloads: DownloadCheck[];
 }
 
+const execFileAsync = promisify(execFile);
 const config = loadConfig();
 const maxCourses = config.auditMaxCourses;
 const client = new CanvasClient({ baseUrl: config.canvasBaseUrl, accessToken: config.canvasAccessToken, timeoutMs: config.requestTimeoutMs });
 const browsers = new LazyBrowserManager(60_000);
 const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages);
+await preflight();
 const workDir = await mkdtemp(join(tmpdir(), "campus-study-audit-"));
 const store = new MaterialStore(workDir);
 
@@ -83,7 +89,7 @@ try {
       report.listOk = true;
       report.listMs = Math.round(performance.now() - listStart);
     } catch (error) {
-      report.listError = errorName(error);
+      report.listError = summarizeError(error, "list");
       continue;
     }
 
@@ -123,6 +129,7 @@ try {
 
 async function checkDownload(courseId: string, resource: LtiResource): Promise<DownloadCheck> {
   const check: DownloadCheck = { location: resource.location, ok: false };
+  let step = "download";
   try {
     const downloadStart = performance.now();
     const pdf = await fetcher.downloadPdf(courseId, resource.resourceLocator);
@@ -130,6 +137,7 @@ async function checkDownload(courseId: string, resource: LtiResource): Promise<D
     check.sizeBucket = sizeBucket(pdf.bytes.length);
     check.headers = headerPresence(pdf.headers);
 
+    step = "extract";
     const extractStart = performance.now();
     await store.saveDownloaded(courseId, toListingItem(pdf.resource), pdf.bytes, pdf.headers);
     check.extractMs = Math.round(performance.now() - extractStart);
@@ -145,22 +153,24 @@ async function checkDownload(courseId: string, resource: LtiResource): Promise<D
     check.kinds = kindDistribution(all.map((page) => page.kind));
     check.charHistogram = charHistogram(all.map((page) => page.chars));
 
+    step = "render";
     const renderStart = performance.now();
     await renderPage(await store.getPdfPath(courseId, resource.resourceLocator), 1, 144);
     check.renderMs = Math.round(performance.now() - renderStart);
     check.ok = true;
   } catch (error) {
-    check.error = errorName(error);
+    check.error = summarizeError(error, step);
   }
   return check;
 }
 
-/** 오류 메시지에는 URL이나 응답 내용이 섞일 수 있어 종류와 상태 코드만 남긴다. */
-function errorName(error: unknown): string {
-  if (error && typeof error === "object" && "status" in error && typeof error.status === "number") {
-    return `${error instanceof Error ? error.name : "Error"}(${error.status})`;
-  }
-  return error instanceof Error ? error.name : "UnknownError";
+function describe(error: ErrorSummary | undefined): string {
+  if (!error) return "알 수 없음";
+  const parts = [`단계 ${error.stage}`, error.name];
+  if (error.code) parts.push(error.code);
+  if (error.status !== undefined) parts.push(`HTTP ${error.status}`);
+  if (error.hint) parts.push(error.hint);
+  return parts.join(" / ");
 }
 
 function renderSummary(reports: CourseReport[]): string {
@@ -168,14 +178,16 @@ function renderSummary(reports: CourseReport[]): string {
   for (const report of reports) {
     lines.push(`## ${report.course}`);
     if (!report.listOk) {
-      lines.push(`- 목록 조회 실패: ${report.listError ?? "알 수 없음"}`, "");
+      lines.push(`- 목록 조회 실패: ${describe(report.listError)}`, "");
       continue;
     }
     lines.push(`- 목록: 강의자료실 ${report.counts?.courseResource ?? 0}개, 모듈 ${report.counts?.moduleItem ?? 0}개 (${report.listMs ?? "?"}ms)`);
     lines.push(`- 갱신 후보 필드: 강의자료실 [${report.freshnessCandidates?.courseResource.join(", ") || "없음"}], 모듈 [${report.freshnessCandidates?.moduleItem.join(", ") || "없음"}]`);
+    lines.push(`- 강의자료실 필드 이름: ${report.keyPaths?.courseResource.join(", ") || "없음"}`);
+    lines.push(`- 모듈 필드 이름: ${report.keyPaths?.moduleItem.join(", ") || "없음"}`);
     for (const download of report.downloads) {
       if (!download.ok) {
-        lines.push(`- ${download.location} 받기 실패: ${download.error ?? "알 수 없음"}`);
+        lines.push(`- ${download.location} 실패: ${describe(download.error)}`);
         continue;
       }
       const h = download.headers;
@@ -189,4 +201,19 @@ function renderSummary(reports: CourseReport[]): string {
     lines.push("");
   }
   return lines.join("\n");
+}
+
+/** poppler 도구가 없으면 PDF를 받아도 처리할 수 없으므로 먼저 확인한다. */
+async function preflight(): Promise<void> {
+  const missing: string[] = [];
+  for (const tool of ["pdfinfo", "pdftotext", "pdftocairo"]) {
+    try {
+      await execFileAsync(tool, ["-v"], { timeout: 10_000 });
+    } catch (error) {
+      if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") missing.push(tool);
+    }
+  }
+  if (missing.length > 0) {
+    process.stderr.write(`[audit] 경고: ${missing.join(", ")}이(가) 없습니다. macOS는 brew install poppler로 설치하세요. PDF 추출 단계는 실패합니다.\n`);
+  }
 }

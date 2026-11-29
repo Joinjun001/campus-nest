@@ -7,7 +7,9 @@ import {
   headerPresence,
   kindDistribution,
   sizeBucket,
+  summarizeError,
 } from "../src/audit/local-mode.js";
+import { LtiError, LtiStageError } from "../src/learning/lti.js";
 
 describe("로컬 모드 감사 요약", () => {
   const items = [
@@ -57,5 +59,25 @@ describe("로컬 모드 감사 요약", () => {
     expect(sizeBucket(500_000)).toBe("<1MB");
     expect(sizeBucket(3 * 1024 * 1024)).toBe("1-5MB");
     expect(sizeBucket(30 * 1024 * 1024)).toBe(">=20MB");
+  });
+});
+
+describe("오류 요약", () => {
+  it("단계와 원인 종류만 남기고 메시지 원문은 남기지 않는다", () => {
+    const cause = Object.assign(new Error("locator.click: Timeout 10000ms exceeded waiting for getByText('비밀 제목')"), { name: "TimeoutError" });
+    const summary = summarizeError(new LtiStageError("find_pdf", cause), "download");
+
+    expect(summary).toEqual({ stage: "download.find_pdf", name: "TimeoutError", hint: "자료 제목 클릭 실패" });
+    expect(JSON.stringify(summary)).not.toContain("비밀 제목");
+  });
+
+  it("poppler 실행 파일이 없으면 알려준다", () => {
+    const error = Object.assign(new Error("spawn pdfinfo ENOENT"), { code: "ENOENT", path: "pdfinfo" });
+    expect(summarizeError(error, "extract")).toEqual({ stage: "extract", name: "Error", code: "ENOENT", hint: "pdfinfo 실행 파일 없음" });
+  });
+
+  it("HTTP 상태 코드를 남긴다", () => {
+    expect(summarizeError(new LtiStageError("fetch_pdf", new LtiError(403)), "download"))
+      .toMatchObject({ stage: "download.fetch_pdf", name: "LtiError", status: 403 });
   });
 });

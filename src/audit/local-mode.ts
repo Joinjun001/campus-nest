@@ -71,3 +71,50 @@ export function charHistogram(chars: readonly number[]): Record<string, number> 
   ];
   return Object.fromEntries(buckets.map(([label, test]) => [label, chars.filter(test).length]));
 }
+
+export interface ErrorSummary {
+  stage: string;
+  name: string;
+  code?: string;
+  status?: number;
+  hint?: string;
+}
+
+/**
+ * 오류를 비식별 요약으로 바꾼다. 원문 메시지에는 URL·자료 제목이 섞일 수 있으므로 남기지 않고,
+ * 단계·오류 종류·시스템 오류 코드·상태 코드·정해진 힌트 문자열만 남긴다.
+ */
+export function summarizeError(error: unknown, fallbackStage: string): ErrorSummary {
+  let stage = fallbackStage;
+  let current: unknown = error;
+  if (isRecord(current) && current["name"] === "LtiStageError" && typeof current["stage"] === "string") {
+    stage = `${fallbackStage}.${current["stage"]}`;
+    current = current["cause"];
+  }
+  const record = isRecord(current) ? current : {};
+  const summary: ErrorSummary = { stage, name: current instanceof Error ? current.name : "UnknownError" };
+  if (typeof record["code"] === "string" && /^[A-Z_]{2,32}$/.test(record["code"])) summary.code = record["code"];
+  if (typeof record["status"] === "number") summary.status = record["status"];
+  const message = current instanceof Error ? current.message : "";
+  const hint = messageHint(message, record);
+  if (hint) summary.hint = hint;
+  return summary;
+}
+
+function messageHint(message: string, record: Record<string, unknown>): string | undefined {
+  if (record["code"] === "ENOENT" && typeof record["path"] === "string") {
+    const tool = record["path"].split("/").at(-1) ?? "";
+    if (/^(pdfinfo|pdftotext|pdftocairo)$/.test(tool)) return `${tool} 실행 파일 없음`;
+  }
+  if (message.includes("locator.click")) return "자료 제목 클릭 실패";
+  if (message.includes("waitForResponse")) return "응답 대기 시간 초과";
+  if (message.includes("page.goto")) return "LTI 페이지 이동 실패";
+  if (message.startsWith("PDF 응답을")) return "클릭 후 PDF 응답 없음";
+  if (message.includes("PDF 페이지 수")) return "PDF 페이지 수 확인 실패";
+  if (message.includes("Executable doesn't exist") || message.includes("browserType.launch")) return "브라우저 실행 실패";
+  return undefined;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
