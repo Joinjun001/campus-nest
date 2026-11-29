@@ -94,3 +94,15 @@ export const MetaFileSchema = z.object({
   }),
 });
 export type MetaFile = z.infer<typeof MetaFileSchema>;
+
+export const ModuleItemKindSchema = z.enum(["pdf", "not_pdf"]);
+export type ModuleItemKind = z.infer<typeof ModuleItemKindSchema>;
+
+/** 모듈 항목이 PDF인지 아닌지 열어 본 결과. 목록을 다시 볼 때 브라우저로 다시 열지 않으려고 남긴다. */
+export const ModuleItemsFileSchema = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
+  courseId: Id,
+  items: z.record(Id, z.object({ kind: ModuleItemKindSchema, checkedAt: Timestamp })),
+});
+export type ModuleItemsFile = z.infer<typeof ModuleItemsFileSchema>;
+export type ModuleItemClassification = ModuleItemsFile["items"][string];

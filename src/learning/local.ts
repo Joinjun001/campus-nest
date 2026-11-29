@@ -4,11 +4,11 @@ import type { MaterialEntry } from "../storage/schemas.js";
 import type { MaterialStore} from "../storage/store.js";
 import { MaterialStoreError, type ListingItem } from "../storage/store.js";
 import type { LearningResourcePageImage } from "./client.js";
-import type { DownloadedPdf, LtiResource } from "./lti.js";
+import type { DownloadedPdf, ListResourcesOptions, LtiResource } from "./lti.js";
 
 /** LMS에서 자료 목록을 찾고 PDF를 받는 쪽. 테스트에서는 가짜로 바꿔 끼운다. */
 export interface ResourceFetcher {
-  listResources(courseId: string): Promise<LtiResource[]>;
+  listResources(courseId: string, options?: ListResourcesOptions): Promise<LtiResource[]>;
   downloadPdf(courseId: string, locator: string): Promise<DownloadedPdf>;
 }
 
@@ -150,7 +150,7 @@ export class LocalLearningService {
     const fresh = current.listedAt !== null
       && this.now().getTime() - new Date(current.listedAt).getTime() < this.listingTtlMs;
     if (fresh && !refresh) return current;
-    const resources = await this.fetcher.listResources(courseId);
+    const resources = await this.fetcher.listResources(courseId, { recheck: refresh });
     return this.store.syncListing(courseId, resources.map(toListingItem));
   }
 

@@ -18,12 +18,14 @@ import {
   CourseInfoSchema,
   MaterialsFileSchema,
   MetaFileSchema,
+  ModuleItemsFileSchema,
   PagesFileSchema,
   SCHEMA_VERSION,
   type CourseInfo,
   type MaterialEntry,
   type MaterialsFile,
   type MetaFile,
+  type ModuleItemClassification,
   type PageText,
   type PagesFile,
 } from "./schemas.js";
@@ -335,6 +337,22 @@ export class MaterialStore {
     } catch {
       return false;
     }
+  }
+
+  /** 모듈 항목별로 PDF인지 아닌지 열어 본 결과를 읽는다. 없거나 깨졌으면 빈 결과. */
+  async readModuleItemKinds(courseId: string): Promise<Record<string, ModuleItemClassification>> {
+    const file = await readJson(join(courseDir(this.dataDir, courseId), "module-items.json"), ModuleItemsFileSchema);
+    return file?.items ?? {};
+  }
+
+  /** 현재 모듈에 있는 항목의 판별 결과만 남겨 저장한다. 사라진 항목은 버린다. */
+  async writeModuleItemKinds(courseId: string, items: Record<string, ModuleItemClassification>): Promise<void> {
+    await this.withCourseLock(courseId, async () => {
+      await writeJsonAtomic(
+        join(courseDir(this.dataDir, courseId), "module-items.json"),
+        ModuleItemsFileSchema.parse({ schemaVersion: SCHEMA_VERSION, courseId, items }),
+      );
+    });
   }
 
   /** 같은 과목의 materials.json을 동시에 고치지 않도록 과목별로 순서대로 실행한다. */

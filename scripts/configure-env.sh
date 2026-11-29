@@ -56,4 +56,4 @@ unset canvas_access_token canvas_base_url
 trap - EXIT
 
 printf 'Canvas 설정을 %s에 저장했습니다. 값은 출력하지 않았습니다.\n' "${env_file}"
-printf '다음 명령으로 읽기 전용 감사를 실행하세요: npm run audit\n'
+printf '다음 명령으로 읽기 전용 감사를 실행하세요: npm run audit (API), npm run audit:local (로컬 모드)\n'

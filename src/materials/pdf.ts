@@ -77,7 +77,7 @@ export async function renderPage(pdfPath: string, page: number, dpi: Dpi): Promi
   if (!Number.isSafeInteger(page) || page < 1 || page > pageCount) {
     throw new Error(`페이지 번호는 1부터 ${pageCount} 사이여야 합니다.`);
   }
-  const temporaryDir = await mkdtemp(join(tmpdir(), "collegehelper-page-"));
+  const temporaryDir = await mkdtemp(join(tmpdir(), "campus-nest-page-"));
   try {
     const prefix = join(temporaryDir, "page");
     await execFileAsync("pdftocairo", [

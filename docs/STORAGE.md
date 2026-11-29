@@ -19,12 +19,12 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 
 플러그인 설치 폴더(`${CLAUDE_PLUGIN_ROOT}`)는 업데이트 때 바뀌므로 쓰지 않습니다. 아래 순서로 첫 번째로 정해진 곳을 씁니다.
 
-1. 환경 변수 `COLLEGEHELPER_DATA_DIR`
+1. 환경 변수 `CAMPUS_NEST_DATA_DIR`
 2. `${CLAUDE_PLUGIN_DATA}` (Claude Code 플러그인으로 실행될 때)
 3. OS 앱 데이터 폴더
-   - macOS: `~/Library/Application Support/CollegeHelper`
-   - Linux: `$XDG_DATA_HOME/collegehelper` 또는 `~/.local/share/collegehelper`
-   - Windows: `%APPDATA%\CollegeHelper`
+   - macOS: `~/Library/Application Support/CampusNest`
+   - Linux: `$XDG_DATA_HOME/campus-nest` 또는 `~/.local/share/campus-nest`
+   - Windows: `%APPDATA%\CampusNest`
 
 폴더 권한은 `0o700`, 파일은 `0o600`. 토큰은 이 폴더에 절대 저장하지 않습니다(OS 키체인).
 
@@ -35,6 +35,7 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 └─ course-<courseId>/
    ├─ course.json
    ├─ materials.json
+   ├─ module-items.json                 모듈 항목이 PDF인지 판별한 결과
    ├─ course-resource-<resourceId>/      강의자료실 자료
    │  ├─ source.pdf
    │  ├─ pages.json
@@ -108,6 +109,26 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 | `stale` | 갱신 확인 결과 LMS 쪽이 바뀐 것으로 판단됨 (기존 캐시는 그대로 사용 가능) |
 | `error` | 받기 실패. 마지막 오류 사유는 `meta.json`에 기록 |
 | `missing` | 예전엔 있었지만 최근 목록에서 사라짐 (교수님이 내린 자료). 캐시는 지우지 않음 |
+
+## module-items.json
+
+모듈 항목은 브라우저로 열어 봐야 PDF인지 알 수 있고, PDF가 아닌 항목은 확인에 10초 넘게 걸립니다. 실제 HY-ON 감사에서 모듈 10~15개짜리 과목의 목록 조회가 80~100초 걸렸습니다. 그래서 판별 결과를 저장해 두고 다음 목록 조회부터는 다시 열지 않습니다.
+
+```jsonc
+{
+  "schemaVersion": 1,
+  "courseId": "12345",
+  "items": {
+    "901": { "kind": "pdf", "checkedAt": "2026-11-30T09:00:00+09:00" },
+    "902": { "kind": "not_pdf", "checkedAt": "2026-11-30T09:00:00+09:00" }
+  }
+}
+```
+
+- `pdf`로 확인된 항목은 다시 열지 않습니다. 나중에 PDF가 아니게 바뀌면 받기 단계에서 실패로 기록됩니다.
+- `not_pdf` 항목은 7일 동안 건너뜁니다. 목록을 `refresh`로 새로 가져오면 기간과 상관없이 다시 엽니다.
+- 열다가 오류가 난 항목은 일시적인 문제일 수 있으므로 기록하지 않고 다음 조회 때 다시 엽니다.
+- 모듈에서 사라진 항목의 기록은 다음 목록 조회 때 지웁니다.
 
 ## pages.json
 

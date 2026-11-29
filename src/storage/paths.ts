@@ -10,26 +10,26 @@ const LocatorPattern = /^(course-resource|module-item):(\d+)$/;
 const IdPattern = /^\d+$/;
 
 export type DataDirEnvironment = Partial<Record<
-  "COLLEGEHELPER_DATA_DIR" | "CLAUDE_PLUGIN_DATA" | "XDG_DATA_HOME" | "APPDATA",
+  "CAMPUS_NEST_DATA_DIR" | "CLAUDE_PLUGIN_DATA" | "XDG_DATA_HOME" | "APPDATA",
   string | undefined
 >> & Record<string, string | undefined>;
 
 /**
  * 데이터 폴더를 정한다. 플러그인 설치 폴더는 업데이트 때 바뀌므로 쓰지 않는다.
- * 우선순위: COLLEGEHELPER_DATA_DIR → CLAUDE_PLUGIN_DATA → OS 앱 데이터 폴더
+ * 우선순위: CAMPUS_NEST_DATA_DIR → CLAUDE_PLUGIN_DATA → OS 앱 데이터 폴더
  */
 export function resolveDataDir(
   env: DataDirEnvironment = process.env,
   platform: NodeJS.Platform = process.platform,
   home: string = homedir(),
 ): string {
-  const explicit = env.COLLEGEHELPER_DATA_DIR?.trim();
+  const explicit = env.CAMPUS_NEST_DATA_DIR?.trim();
   if (explicit) return explicit;
   const pluginData = env.CLAUDE_PLUGIN_DATA?.trim();
   if (pluginData) return pluginData;
-  if (platform === "darwin") return join(home, "Library", "Application Support", "CollegeHelper");
-  if (platform === "win32") return join(env.APPDATA?.trim() || join(home, "AppData", "Roaming"), "CollegeHelper");
-  return join(env.XDG_DATA_HOME?.trim() || join(home, ".local", "share"), "collegehelper");
+  if (platform === "darwin") return join(home, "Library", "Application Support", "CampusNest");
+  if (platform === "win32") return join(env.APPDATA?.trim() || join(home, "AppData", "Roaming"), "CampusNest");
+  return join(env.XDG_DATA_HOME?.trim() || join(home, ".local", "share"), "campus-nest");
 }
 
 export function assertCourseId(courseId: string): string {
