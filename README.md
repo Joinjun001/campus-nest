@@ -64,13 +64,27 @@ Claude Desktop의 + 메뉴에서 **강의자료로 공부하기** 바로가기�
 
 ## 시작하기
 
+지금은 **macOS(Apple Silicon) + Claude Desktop** 기준으로 배포합니다. 강의자료실 PDF 받기는 한양대학교 HY-ON에 맞춰져 있고, 과목·과제·공지 도구는 다른 학교 Canvas에서도 동작합니다.
+
 **준비물**
 
-- Node.js 22.13 이상
-- Google Chrome: 강의자료실에 들어갈 때 씁니다. 없으면 `npx playwright install chromium`을 한 번 실행합니다.
-- Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → 새 액세스 토큰
+- Claude Desktop (macOS, Apple Silicon)
+- Google Chrome: 강의자료실에 들어갈 때 씁니다.
+- Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → **새 액세스 토큰**에서 만듭니다.
 
 **설치**
+
+1. [Releases](https://github.com/Joinjun001/campus-nest/releases)에서 `campus-nest-<버전>-darwin-arm64.mcpb`를 내려받습니다.
+2. 파일을 더블클릭하거나, Claude Desktop → 설정 → 확장 프로그램(Extensions) 화면에 끌어다 놓습니다.
+3. 설치 화면에서 **Canvas 액세스 토큰**을 입력합니다. Canvas 주소는 HY-ON이 기본값이라 그대로 두면 됩니다.
+4. 새 대화에서 "내 과목 목록 보여줘"라고 물어보면 연결된 겁니다.
+
+토큰은 OS 키체인에 저장되고 Canvas 조회에만 쓰입니다. 채팅, 이슈, 커밋에는 토큰을 절대 넣지 마세요. 받은 강의자료는 `~/Library/Application Support/CampusNest`에 저장됩니다.
+
+<details>
+<summary>소스에서 직접 실행하기 (개발용)</summary>
+
+Node.js 22.13 이상이 필요합니다.
 
 ```bash
 git clone https://github.com/Joinjun001/campus-nest.git
@@ -79,30 +93,22 @@ npm ci
 npm run build
 ```
 
-**Claude Desktop에 연결**
-
-`claude_desktop_config.json`에 아래처럼 추가합니다. 이 파일에 토큰이 들어가므로 본인만 읽을 수 있게 두세요.
+`claude_desktop_config.json`의 `mcpServers`에 추가합니다. Claude Desktop은 터미널의 PATH를 물려받지 않으므로 `command`에는 `which node` 결과를 넣습니다. 설치 파일로 설치한 Campus Nest와 동시에 켜 두면 도구가 두 번 보이니 한쪽만 쓰세요.
 
 ```json
-{
-  "mcpServers": {
-    "campus-nest": {
-      "command": "node",
-      "args": ["/절대경로/campus-nest/dist/src/stdio.js"],
-      "env": {
-        "CANVAS_BASE_URL": "https://learning.hanyang.ac.kr",
-        "CANVAS_ACCESS_TOKEN": "<개인 액세스 토큰>"
-      }
-    }
+"campus-nest": {
+  "command": "<which node 결과>",
+  "args": ["/절대경로/campus-nest/dist/src/stdio.js"],
+  "env": {
+    "CANVAS_BASE_URL": "https://learning.hanyang.ac.kr",
+    "CANVAS_ACCESS_TOKEN": "<개인 액세스 토큰>"
   }
 }
 ```
 
-Claude Desktop은 터미널의 PATH를 물려받지 않습니다. `node`를 brew·conda·nvm으로 설치했다면 `command`에 `which node` 결과를 그대로 넣어 주세요.
+설치 파일은 `npm run pack:mcpb`로 만듭니다(`build/` 폴더). 선택 환경 변수와 개발용 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중)에 있습니다.
 
-토큰은 채팅, 이슈, 커밋에 절대 넣지 마세요. 나중에는 `.mcpb` 패키지로 설치하고 토큰을 OS 키체인에 저장하는 방식으로 바꿀 예정입니다.
-
-선택 환경 변수와 개발용 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중)에 있습니다.
+</details>
 
 ## 지키는 원칙
 
@@ -122,7 +128,9 @@ Claude Desktop은 터미널의 PATH를 물려받지 않습니다. `node`를 brew
 - [x] 자료가 바뀌었는지 판단하는 캐시 갱신 기준 (강의자료실)
 - [x] 모듈 목록 조회 속도 개선 (두 번째 조회부터)
 - [x] Claude Desktop에 연결해 실제로 공부해 보기
-- [ ] `.mcpb` 패키징과 키체인 토큰 저장
+- [x] `.mcpb` 설치 파일 (macOS Apple Silicon), 토큰 키체인 저장
+- [ ] 다른 학생 맥에서 설치 테스트
+- [ ] macOS Intel·Windows 설치 파일
 
 ## 문서
 

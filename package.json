@@ -22,7 +22,8 @@
     "dev": "node --env-file-if-exists=.env --import tsx src/index.ts",
     "dev:stdio": "node --env-file-if-exists=.env --import tsx src/stdio.ts",
     "start": "node --env-file-if-exists=.env dist/src/index.js",
-    "start:stdio": "node --env-file-if-exists=.env dist/src/stdio.js"
+    "start:stdio": "node --env-file-if-exists=.env dist/src/stdio.js",
+    "pack:mcpb": "bash scripts/pack-mcpb.sh"
   },
   "dependencies": {
     "@modelcontextprotocol/ext-apps": "^2.0.4",
@@ -30,9 +31,11 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@napi-rs/canvas": "^1.2.1",
     "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.64.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/mcpb": "^2.1.2",
     "@eslint/js": "10.0.1",
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/node": "22.15.30",

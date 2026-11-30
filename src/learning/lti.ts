@@ -1,4 +1,4 @@
-import { chromium, type Browser, type BrowserContext, type Page, type Response } from "playwright";
+import { chromium, type Browser, type BrowserContext, type Page, type Response } from "playwright-core";
 import { z } from "zod";
 
 import type { CanvasClient } from "../canvas/client.js";
@@ -128,7 +128,7 @@ export function parseBrowserPreference(value: string | undefined): BrowserPrefer
 
 export class BrowserUnavailableError extends Error {
   constructor() {
-    super("강의자료를 받을 브라우저를 찾지 못했습니다. Google Chrome을 설치하거나 `npx playwright install chromium`을 실행하세요.");
+    super("강의자료를 받을 브라우저를 찾지 못했습니다. Google Chrome을 설치한 뒤 Claude를 다시 시작하세요. (소스로 실행하는 경우 `npx playwright install chromium`도 가능합니다.)");
     this.name = "BrowserUnavailableError";
   }
 }
