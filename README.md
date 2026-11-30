@@ -70,7 +70,7 @@ Claude Desktop의 + 메뉴에서 **강의자료로 공부하기** 바로가기�
 
 - Claude Desktop (macOS, Apple Silicon)
 - Google Chrome: 강의자료실에 들어갈 때 씁니다.
-- Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → **새 액세스 토큰**에서 만듭니다.
+- Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → **새 액세스 토큰**에서 만듭니다. 그림으로 보는 [토큰 발급 방법](./docs/TOKEN.md)
 
 **설치**
 
