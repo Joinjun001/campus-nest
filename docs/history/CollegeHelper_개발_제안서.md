@@ -1,3 +1,5 @@
+> **보관 문서:** Campus Nest의 전신인 CollegeHelper(홈서버 + ChatGPT 플러그인) 시절에 쓴 문서입니다. 현재 구조와 다르니 참고용으로만 보세요. 현재 문서는 [README](../../README.md)와 [docs](../)에 있습니다.
+
 # CollegeHelper 개인용 Canvas MCP 개발 제안서
 
 작성일: 2026년 11월 6일  

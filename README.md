@@ -130,7 +130,7 @@ npm run build
 }
 ```
 
-설치 파일은 `npm run pack:mcpb`로 만듭니다. OS별 파일이 `build/`에, Releases에 올릴 고정 이름 파일이 `build/release/`에 생깁니다. 선택 환경 변수와 개발용 실행 방법은 [구현 및 실행 가이드](./docs/IMPLEMENTATION.md#로컬-모드-개발-중)에 있습니다.
+설치 파일은 `npm run pack:mcpb`로 만듭니다. OS별 파일이 `build/`에, Releases에 올릴 고정 이름 파일이 `build/release/`에 생깁니다. 선택 환경 변수와 개발용 실행 방법은 [개발 가이드](./docs/IMPLEMENTATION.md#소스에서-실행하기)에 있습니다.
 
 </details>
 
@@ -159,10 +159,12 @@ npm run build
 
 ## 문서
 
-- [구현 및 실행 가이드](./docs/IMPLEMENTATION.md)
+- [개발 가이드](./docs/IMPLEMENTATION.md): 소스 실행, 검증, 감사, 설치 파일 만들기와 릴리스
+- [토큰 발급 방법](./docs/TOKEN.md)
 - [로컬 저장 구조](./docs/STORAGE.md)
 - [보안 설계](./docs/SECURITY.md)
-- [시스템 아키텍처](./docs/ARCHITECTURE.md)
+- [아키텍처](./docs/ARCHITECTURE.md)
+- [보관 문서 (CollegeHelper 시절)](./docs/history/)
 
 ## 출발점
 

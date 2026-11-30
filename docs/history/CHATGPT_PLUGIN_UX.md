@@ -1,3 +1,5 @@
+> **보관 문서:** Campus Nest의 전신인 CollegeHelper(홈서버 + ChatGPT 플러그인) 시절에 쓴 문서입니다. 현재 구조와 다르니 참고용으로만 보세요. 현재 문서는 [README](../../README.md)와 [docs](../)에 있습니다.
+
 # CollegeHelper ChatGPT 플러그인 사용 흐름
 
 ## 제품 형태
