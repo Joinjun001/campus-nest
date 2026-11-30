@@ -3,8 +3,21 @@ import type { SearchHit } from "../materials/search.js";
 import type { MaterialEntry } from "../storage/schemas.js";
 import type { MaterialStore} from "../storage/store.js";
 import { MaterialStoreError, type ListingItem } from "../storage/store.js";
-import type { LearningResourcePageImage } from "./client.js";
 import type { DownloadedPdf, ListResourcesOptions, LtiResource } from "./lti.js";
+
+/** get_learning_resource_page_image 결과. imageData는 base64 PNG. */
+export interface LearningResourcePageImage {
+  courseId: string;
+  resourceLocator: string;
+  title: string;
+  page: number;
+  pageCount: number;
+  dpi: 96 | 144 | 192;
+  mimeType: "image/png";
+  imageData: string;
+  byteLength: number;
+  cached: boolean;
+}
 
 /** LMS에서 자료 목록을 찾고 PDF를 받는 쪽. 테스트에서는 가짜로 바꿔 끼운다. */
 export interface ResourceFetcher {

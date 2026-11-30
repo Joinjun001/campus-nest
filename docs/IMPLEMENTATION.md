@@ -63,7 +63,7 @@ CANVAS_ACCESS_TOKEN=<로컬에만 저장>
 ```
 
 ```bash
-npm run dev:stdio
+npm run dev
 ```
 
 Claude Desktop에 소스 버전을 연결하려면 `npm run build` 후 `claude_desktop_config.json`의 `mcpServers`에 추가합니다.
@@ -95,7 +95,7 @@ Claude Desktop에 소스 버전을 연결하려면 `npm run build` 후 `claude_d
 | `CAMPUS_NEST_BROWSER_IDLE_MS` | `300000` | 마지막 사용 후 브라우저를 닫을 때까지의 시간(최소 10초) |
 | `CAMPUS_NEST_PDF_ENGINE` | `pdfjs` | `pdfjs` 또는 `poppler`(설치된 poppler 사용) |
 
-소스로 실행하는데 Chrome·Edge·Chromium이 모두 없으면 `npx playwright install chromium`을 한 번 실행하세요.
+소스로 실행하는데 Chrome·Edge·Chromium이 모두 없으면 `npx playwright-core install chromium`을 한 번 실행하세요.
 
 ## 검증
 
@@ -116,7 +116,6 @@ npm run check
 |---|---|
 | `npm run audit` | Canvas API 엔드포인트별 지원 여부, 필드 이름, 항목 수 |
 | `npm run audit:local` | 강의자료 목록 → PDF 받기 → 쪽별 추출 → 1쪽 렌더링. 필드 이름, 자료 종류 분포, 헤더 유무, 쪽 종류·글자 수 분포, 단계별 시간. poppler가 있으면 pdf.js 결과와 비교 |
-| `npm run audit:learning-browser`, `npm run audit:module-item-browser` | 강의자료실·모듈 항목의 LTI 진입 경로(브라우저 감사) |
 
 `audit:local`은 활성 과목 중 `AUDIT_MAX_COURSES`개(기본 3)를 보고, 과목마다 자료를 하나씩만 받습니다. 받은 PDF는 임시 폴더에서 처리한 뒤 지웁니다.
 
@@ -144,19 +143,9 @@ npm run pack:mcpb -- darwin-arm64  # 하나만
 
 Claude Desktop 상세 화면은 설명(`long_description`) 안의 이미지를 보여 주지 않습니다. 외부 URL, data URI, 패키지 내부 경로 모두 확인했습니다. 토큰 안내는 링크로 연결합니다.
 
-## 원격(HTTP) 모드
+## CollegeHelper에서 정리한 것
 
-CollegeHelper에서 이어받은 홈서버용 코드가 남아 있습니다. 테스트는 통과하지만 **현재 배포·지원 대상이 아닙니다.**
-
-| 파일 | 역할 |
-|---|---|
-| `src/index.ts`, `src/http-server.ts` | Streamable HTTP MCP 서버(`npm run dev`) |
-| `scripts/learning-resource-worker.ts` | 별도 컨테이너에서 PDF를 받는 워커 |
-| `Dockerfile`, `Dockerfile.browser-audit`, `compose.yaml` | 홈서버 컨테이너 구성 |
-| `deploy/`, `scripts/configure-openai-tunnel.sh` | ChatGPT Secure MCP Tunnel 연결 |
-| `MCP_HOST`, `MCP_PORT`, `LEARNING_RESOURCE_WORKER_URL` | 원격 모드 전용 환경 변수 |
-
-당시 설계는 [docs/history](./history/)에 보관되어 있습니다.
+홈서버용 원격 모드(HTTP MCP 서버, PDF 워커 컨테이너, Docker 구성, ChatGPT 터널 연결)와 그 시절 브라우저 감사 스크립트는 v0.2.0 이후 지웠습니다. 강의자료 흐름은 `npm run audit:local`이 처음부터 끝까지 확인합니다. 원격 모드가 필요하면 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper) 저장소를 보세요. 당시 설계는 [docs/history](./history/)에 보관되어 있습니다.
 
 ## 제한 사항
 

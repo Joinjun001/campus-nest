@@ -4,14 +4,14 @@ import { join } from "node:path";
 
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
-import type { Browser } from "playwright";
+import type { Browser } from "playwright-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CanvasClient } from "../src/canvas/client.js";
 import { CanvasService } from "../src/canvas/service.js";
 import { LocalLearningService, type ResourceFetcher } from "../src/learning/local.js";
 import { browserAttempts, BrowserUnavailableError, LazyBrowserManager, launchPreferredBrowser, parseBrowserPreference, type LtiResource } from "../src/learning/lti.js";
-import { createCollegeHelperMcpServer } from "../src/mcp/server.js";
+import { createCampusNestMcpServer } from "../src/mcp/server.js";
 import { MaterialStore } from "../src/storage/store.js";
 
 const fixture = join(import.meta.dirname, "fixtures", "slides-3p.pdf");
@@ -206,7 +206,7 @@ describe("로컬 모드 MCP 도구", () => {
       timeoutMs: 1_000,
       fetchImpl: vi.fn<typeof fetch>(),
     }), 2);
-    server = createCollegeHelperMcpServer(canvas, service(fakeFetcher(pdf)));
+    server = createCampusNestMcpServer(canvas, service(fakeFetcher(pdf)));
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     client = new Client({ name: "college-helper-test", version: "0.1.0" });

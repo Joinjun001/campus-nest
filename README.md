@@ -90,14 +90,14 @@ irm https://raw.githubusercontent.com/Joinjun001/campus-nest/main/install.ps1 | 
 
 **직접 내려받아 설치하기**
 
-[Releases](https://github.com/Joinjun001/campus-nest/releases/latest)에서 내 컴퓨터에 맞는 파일을 받아 더블클릭하거나, Claude Desktop → 설정 → 확장 프로그램(Extensions) 화면에 끌어다 놓습니다.
+아래 표에서 내 컴퓨터에 맞는 파일 이름을 누르면 최신 버전이 바로 내려받아집니다. 받은 파일을 더블클릭하거나, Claude Desktop → 설정 → 확장 프로그램(Extensions) 화면에 끌어다 놓습니다. 지난 버전은 [Releases](https://github.com/Joinjun001/campus-nest/releases)에 있습니다.
 
 | 컴퓨터 | 파일 |
 |---|---|
-| Mac (Apple Silicon, M1 이후) | `campus-nest-darwin-arm64.mcpb` |
-| Mac (Intel) | `campus-nest-darwin-x64.mcpb` |
-| Windows (x64) | `campus-nest-win32-x64.mcpb` |
-| Linux (x64) | `campus-nest-linux-x64.mcpb` |
+| Mac (Apple Silicon, M1 이후) | [`campus-nest-darwin-arm64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-darwin-arm64.mcpb) |
+| Mac (Intel) | [`campus-nest-darwin-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-darwin-x64.mcpb) |
+| Windows (x64) | [`campus-nest-win32-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-win32-x64.mcpb) |
+| Linux (x64) | [`campus-nest-linux-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-linux-x64.mcpb) |
 
 설치하면 새 대화에서 "내 과목 목록 보여줘"라고 물어보세요.
 

@@ -134,6 +134,6 @@ Claude Desktop은 확장 프로그램을 Electron utility 프로세스로 실행
 
 학교마다 Canvas 설정과 권한이 다르기 때문에, 문서에 있는 기능도 실제로 되는지 먼저 확인합니다. `npm run audit`(Canvas API)과 `npm run audit:local`(강의자료 흐름)은 값 없이 필드 이름·개수·분포·시간만 기록합니다. 캐시 갱신 기준, 그림 쪽 기준(80자), pdf.js 전환은 모두 이 감사 결과를 근거로 정했습니다.
 
-## 남아 있는 원격(HTTP) 모드
+## 지운 것
 
-`src/index.ts`, `src/http-server.ts`, `scripts/learning-resource-worker.ts`, `Dockerfile*`, `compose.yaml`, `deploy/`, `scripts/configure-openai-tunnel.sh`는 CollegeHelper에서 이어받은 홈서버용 원격 모드입니다. 테스트는 계속 통과하지만 **현재 배포·지원 대상이 아닙니다.** 당시 설계는 [docs/history](./history/)에 남겨 두었습니다.
+CollegeHelper에서 이어받은 홈서버용 원격 모드(HTTP 서버, PDF 워커, Docker, ChatGPT 터널)는 v0.2.0 이후 저장소에서 지웠습니다. 지금은 stdio 서버 하나만 있습니다. 원격 모드는 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에 남아 있고, 당시 설계는 [docs/history](./history/)에 있습니다.

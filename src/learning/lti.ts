@@ -8,7 +8,6 @@ import type { ModuleItemClassification } from "../storage/schemas.js";
 
 /**
  * HY-ON 외부 학습도구(LTI) 강의자료실·모듈 자료에서 PDF를 찾고 받는 공용 모듈.
- * 홈서버 워커(scripts/learning-resource-worker.ts)와 로컬 모드가 함께 사용한다.
  */
 
 const IdSchema = z.string().regex(/^\d+$/);

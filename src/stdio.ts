@@ -5,7 +5,7 @@ import { CanvasService } from "./canvas/service.js";
 import { loadConfig } from "./config.js";
 import { LocalLearningService } from "./learning/local.js";
 import { LazyBrowserManager, LtiResourceFetcher } from "./learning/lti.js";
-import { createCollegeHelperMcpServer } from "./mcp/server.js";
+import { createCampusNestMcpServer } from "./mcp/server.js";
 import { resolveDataDir } from "./storage/paths.js";
 import { MaterialStore } from "./storage/store.js";
 
@@ -27,7 +27,7 @@ const store = new MaterialStore(dataDir);
 const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages, { moduleItemKinds: store });
 const learning = new LocalLearningService(store, fetcher);
 
-const server = createCollegeHelperMcpServer(service, learning);
+const server = createCampusNestMcpServer(service, learning);
 await server.connect(new StdioServerTransport());
 process.stderr.write(`Campus Nest 로컬 모드 시작 (데이터 폴더: ${dataDir})\n`);
 
