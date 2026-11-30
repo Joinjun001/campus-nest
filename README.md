@@ -169,3 +169,9 @@ npm run build
 ## 출발점
 
 이 프로젝트는 홈서버와 ChatGPT 플러그인으로 만든 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에서 갈라져 나왔습니다. CollegeHelper는 그대로 유지하고, 이 저장소는 홈서버 없이 각자의 컴퓨터에서 쓰는 학생용 Claude MCP를 목표로 합니다.
+
+## 라이선스
+
+[MIT](./LICENSE) © 2026 Injun Jo ([Joinjun001](https://github.com/Joinjun001))
+
+자유롭게 쓰고, 고치고, 다른 학교용으로 바꿔 배포해도 됩니다. 저작권·라이선스 문구만 남겨 주세요. 설치 파일에 함께 들어가는 의존성은 MIT·Apache-2.0·ISC 라이선스이며, 각 라이선스 원문은 설치 파일 안의 `node_modules`에 그대로 들어 있습니다.
