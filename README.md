@@ -170,6 +170,8 @@ npm run build
 
 이 프로젝트는 홈서버와 ChatGPT 플러그인으로 만든 [CollegeHelper](https://github.com/Joinjun001/CollegeHelper)에서 갈라져 나왔습니다. CollegeHelper는 그대로 유지하고, 이 저장소는 홈서버 없이 각자의 컴퓨터에서 쓰는 학생용 Claude MCP를 목표로 합니다.
 
+Canvas 연동 MCP는 [vishalsachdev/canvas-mcp](https://github.com/vishalsachdev/canvas-mcp)(MIT)를 참고했습니다. 기능은 풍부하지만 설치와 설정이 개발자에게 맞춰져 있어, 코딩에 익숙하지 않은 학생이 쓰기에는 어렵다고 느꼈습니다. 또 강의자료 PDF를 가져와 교재 원본 쪽을 설명이 필요한 자리에 보여 주는 기능은 없었습니다. Campus Nest는 이 두 가지, **설치 파일 하나로 끝나는 쉬운 설치**와 **강의자료 PDF를 그대로 활용한 공부**에 집중했습니다.
+
 ## 라이선스
 
 [MIT](./LICENSE) © 2026 Injun Jo ([Joinjun001](https://github.com/Joinjun001))
