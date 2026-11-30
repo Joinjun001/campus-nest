@@ -152,3 +152,70 @@ export function looksLikePdf(item: { contentType: string | null; fileName: strin
 export function pickSample<T extends { contentType: string | null; fileName: string | null }>(items: readonly T[]): T | undefined {
   return items.find(looksLikePdf) ?? items[0];
 }
+
+export interface EngineComparison {
+  pages: number;
+  /** pdf.js와 poppler가 같은 쪽 종류(text/visual/empty)로 판정한 쪽 수 */
+  kindAgree: number;
+  /** pdf.js 글자 수 ÷ poppler 글자 수 (전체 합 기준, 소수 둘째 자리) */
+  charRatio: number | null;
+  /** 공백을 뺀 두 글자 묶음(bigram) 겹침 정도의 쪽별 평균, 0~1 */
+  similarity: number;
+  /** 유사도가 0.9 미만인 쪽 수 */
+  lowSimilarityPages: number;
+}
+
+/** 두 엔진이 뽑은 쪽별 텍스트를 내용 없이 수치로만 비교한다. */
+export function compareEngineTexts(
+  primary: readonly { chars: number; kind: string; text: string }[],
+  reference: readonly { chars: number; kind: string; text: string }[],
+): EngineComparison {
+  const pages = Math.min(primary.length, reference.length);
+  let kindAgree = 0;
+  let similaritySum = 0;
+  let lowSimilarityPages = 0;
+  let primaryChars = 0;
+  let referenceChars = 0;
+  for (let index = 0; index < pages; index += 1) {
+    const left = primary[index]!;
+    const right = reference[index]!;
+    if (left.kind === right.kind) kindAgree += 1;
+    primaryChars += left.chars;
+    referenceChars += right.chars;
+    const score = bigramSimilarity(left.text, right.text);
+    similaritySum += score;
+    if (score < 0.9) lowSimilarityPages += 1;
+  }
+  return {
+    pages,
+    kindAgree,
+    charRatio: referenceChars > 0 ? Math.round((primaryChars / referenceChars) * 100) / 100 : null,
+    similarity: pages > 0 ? Math.round((similaritySum / pages) * 1000) / 1000 : 1,
+    lowSimilarityPages,
+  };
+}
+
+export function bigramSimilarity(left: string, right: string): number {
+  const a = bigrams(left);
+  const b = bigrams(right);
+  if (a.size === 0 && b.size === 0) return 1;
+  let overlap = 0;
+  let total = 0;
+  for (const [key, count] of a) {
+    overlap += Math.min(count, b.get(key) ?? 0);
+    total += count;
+  }
+  for (const count of b.values()) total += count;
+  return total === 0 ? 1 : (2 * overlap) / total;
+}
+
+function bigrams(text: string): Map<string, number> {
+  const chars = [...text.replace(/\s+/g, "").normalize("NFC")];
+  const counts = new Map<string, number>();
+  for (let index = 0; index < chars.length - 1; index += 1) {
+    const key = chars[index]! + chars[index + 1]!;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  if (chars.length === 1) counts.set(chars[0]!, 1);
+  return counts;
+}

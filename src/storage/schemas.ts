@@ -61,7 +61,7 @@ export const PagesFileSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   resourceLocator: Locator,
   pageCount: z.number().int().positive(),
-  extractor: z.object({ tool: z.literal("pdftotext"), layout: z.boolean() }),
+  extractor: z.object({ tool: z.enum(["pdfjs", "pdftotext"]), layout: z.boolean() }),
   pages: z.array(PageSchema),
 });
 export type PagesFile = z.infer<typeof PagesFileSchema>;

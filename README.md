@@ -50,6 +50,7 @@ lec05 3~5쪽 내용을 설명해줘.
 | "이 과목 자료 목록 보여줘" | `list_course_learning_resources` | 강의자료실·모듈의 PDF 목록과 받기 상태를 보여 줍니다. 30분 안에 본 목록은 다시 쓰고, 원하면 새로 가져옵니다. |
 | "lec05 3~5쪽 설명해줘" | `get_learning_resource_pages` | 쪽 번호가 붙은 텍스트를 한 번에 최대 10쪽 가져옵니다. 처음이면 그때 PDF를 받습니다. |
 | "12쪽 원본 보여줘" | `get_learning_resource_page_image` | 저장된 PDF에서 그 쪽만 이미지로 그려 보여 줍니다. |
+| 설명 중 그림이 필요할 때 | `get_learning_resource_page_image` | 그림을 새로 그리지 않고, 교재에서 그 그림이 있는 쪽을 찾아 원본 그대로 설명 옆에 보여 줍니다. |
 | "교착 상태 나오는 데 찾아줘" | `search_learning_resources` | 받아 둔 자료에서 단어를 찾아 자료·쪽·주변 문장을 알려 줍니다. |
 | "이 과목 자료 미리 다 받아 둬" | `sync_course_learning_resources` | 아직 받지 않은 PDF를 한 번에 최대 20개 받습니다. |
 
@@ -57,15 +58,15 @@ lec05 3~5쪽 내용을 설명해줘.
 
 `list_courses`, `get_today_tasks`, `get_upcoming_tasks`, `get_announcements`, `get_assignment_context`, `get_course_modules`, `get_course_module_items`
 
+Claude Desktop의 + 메뉴에서 **강의자료로 공부하기** 바로가기를 고르면, 과목과 자료 이름만 넣어 바로 정리를 시작할 수 있습니다. 이때도 그림은 교재 원본 쪽으로 보여 줍니다.
+
 모든 기능은 읽기 전용입니다. 과제 제출, 진도 변경, 성적 조회처럼 LMS 데이터를 바꾸거나 민감한 정보를 다루는 기능은 의도적으로 넣지 않았습니다.
 
 ## 시작하기
 
 **준비물**
 
-- Node.js 22 이상
-- poppler: PDF에서 글자를 꺼내고 페이지를 그리는 도구입니다. macOS는 `brew install poppler`, Anaconda를 쓰면 `conda install -c conda-forge poppler`로 설치합니다.
-  - 설치 확인: `pdfinfo -v`
+- Node.js 22.13 이상
 - Google Chrome: 강의자료실에 들어갈 때 씁니다. 없으면 `npx playwright install chromium`을 한 번 실행합니다.
 - Canvas 개인 액세스 토큰: HY-ON → 계정 → 설정 → 새 액세스 토큰
 
@@ -97,7 +98,7 @@ npm run build
 }
 ```
 
-Claude Desktop은 터미널의 PATH를 물려받지 않습니다. `node`나 poppler를 brew·conda·nvm으로 설치했다면 `command`에 `which node` 결과를 그대로 넣고, `env`에 poppler가 있는 폴더를 PATH로 넣어 주세요. 예: `"PATH": "/opt/anaconda3/bin:/opt/homebrew/bin:/usr/bin:/bin"`
+Claude Desktop은 터미널의 PATH를 물려받지 않습니다. `node`를 brew·conda·nvm으로 설치했다면 `command`에 `which node` 결과를 그대로 넣어 주세요.
 
 토큰은 채팅, 이슈, 커밋에 절대 넣지 마세요. 나중에는 `.mcpb` 패키지로 설치하고 토큰을 OS 키체인에 저장하는 방식으로 바꿀 예정입니다.
 

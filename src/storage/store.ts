@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { access, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { extractPages } from "../materials/pdf.js";
+import { defaultPdfEngine, extractPages } from "../materials/pdf.js";
 import { searchPages, type SearchHit, type SearchablePages } from "../materials/search.js";
 import { checkFreshness, freshnessKey } from "./freshness.js";
 import {
@@ -165,12 +165,13 @@ export class MaterialStore {
     const pdfPath = join(dir, "source.pdf");
     await writeFileAtomic(pdfPath, pdf);
 
-    const pages = await extractPages(pdfPath);
+    const engine = defaultPdfEngine();
+    const pages = await extractPages(pdfPath, engine);
     const pagesFile: PagesFile = {
       schemaVersion: SCHEMA_VERSION,
       resourceLocator: item.resourceLocator,
       pageCount: pages.length,
-      extractor: { tool: "pdftotext", layout: false },
+      extractor: { tool: engine === "poppler" ? "pdftotext" : "pdfjs", layout: false },
       pages,
     };
     await writeJsonAtomic(join(dir, "pages.json"), PagesFileSchema.parse(pagesFile));

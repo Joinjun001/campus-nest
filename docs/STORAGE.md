@@ -7,6 +7,7 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 | 항목 | 결정 |
 |---|---|
 | 원본 PDF | 전부 로컬에 보관 (페이지 이미지는 로컬 PDF에서 바로 렌더링) |
+| PDF 처리 | pdf.js. poppler 없이 동작하고 설치 파일에 함께 들어감. poppler는 비교·예비용 |
 | 텍스트 단위 | 페이지별 저장 |
 | 검색 | 포함. v1은 DB 없이 페이지 텍스트를 메모리에서 부분 문자열 검색 |
 | 캐시 갱신 | 강의자료실은 목록의 `content_id`로 자동 확인, 모듈은 ETag 기록만 (아래 "캐시 갱신") |
@@ -139,7 +140,7 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
   "schemaVersion": 1,
   "resourceLocator": "course-resource:678",
   "pageCount": 42,
-  "extractor": { "tool": "pdftotext", "layout": false },
+  "extractor": { "tool": "pdfjs", "layout": false },
   "pages": [
     { "page": 1, "chars": 812, "kind": "text",   "text": "…" },
     { "page": 2, "chars": 37,  "kind": "visual", "text": "Sale  SalesLineItem  1  1..*" },
@@ -148,7 +149,8 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 }
 ```
 
-- 페이지 구분은 `pdftotext` 출력의 `\f` 문자로 합니다. 나눈 개수가 `pdfinfo`의 페이지 수와 다르면 `pdftotext -f N -l N`으로 페이지마다 다시 뽑습니다.
+- 텍스트는 pdf.js(`pdfjs-dist`)로 쪽마다 뽑습니다. 줄 끝 표시를 줄바꿈으로 바꿉니다. npm 패키지라 설치 파일에 함께 들어가서 사용자가 따로 설치할 것이 없습니다.
+- `CAMPUS_NEST_PDF_ENGINE=poppler`면 설치된 poppler(`pdftotext`)를 대신 씁니다. 이때 `extractor.tool`은 `pdftotext`가 됩니다. 감사(`npm run audit:local`)는 poppler가 있으면 두 결과를 비교합니다.
 - `chars`는 공백을 뺀 글자 수입니다.
 - `kind` 판정 (기준값은 실제 자료를 보고 조정):
 
@@ -202,7 +204,7 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 
 ## 페이지 이미지
 
-- `source.pdf`에서 `pdftocairo`로 요청한 페이지만 그립니다. 브라우저가 필요 없습니다.
+- `source.pdf`에서 pdf.js와 `@napi-rs/canvas`로 요청한 페이지만 그립니다. 브라우저가 필요 없습니다. 흰 바탕을 깔고 그립니다.
 - 기본 144 DPI. Claude는 긴 변이 약 1568px을 넘는 이미지를 줄여서 보므로, Claude용으로는 144 DPI면 충분합니다. 192 DPI는 사람이 뷰어로 확대해서 볼 때만 씁니다.
 - v1은 디스크에 PNG를 저장하지 않고 요청 때마다 렌더링합니다. 느리다고 판단되면 그때 `images/` 캐시를 추가합니다.
 

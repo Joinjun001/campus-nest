@@ -246,6 +246,25 @@ describe("로컬 모드 MCP 도구", () => {
     });
     expect(badRange.isError).toBe(true);
     expect(badRange.content).toMatchObject([{ type: "text", text: "페이지 번호는 1부터 3 사이여야 합니다." }]);
+
+    // 그림이 필요하면 직접 그리지 말고 교재 원본 쪽을 보여 주라는 규칙이 세 군데로 전달된다.
+    expect(client.getInstructions()).toContain("직접 그리지 마세요");
+    const pagesTool = (await client.listTools()).tools.find((tool) => tool.name === "get_learning_resource_pages");
+    expect(pagesTool?.description).toContain("get_learning_resource_page_image로 원본 쪽을 그대로");
+    const visual = await client.callTool({
+      name: "get_learning_resource_pages",
+      arguments: { courseId: "12345", resourceLocator: "course-resource:678", fromPage: 2, toPage: 2 },
+    });
+    expect((visual.structuredContent as { note?: string }).note).toContain("직접 그리지 말고 원본 쪽 이미지");
+
+    const prompts = (await client.listPrompts()).prompts.map((prompt) => prompt.name);
+    expect(prompts).toContain("study_material");
+    const prompt = await client.getPrompt({ name: "study_material", arguments: { course: "객체지향개발론", material: "note09" } });
+    expect(prompt.messages[0]?.content).toMatchObject({ type: "text" });
+    const text = (prompt.messages[0]?.content as { text: string }).text;
+    expect(text).toContain("객체지향개발론");
+    expect(text).toContain("note09");
+    expect(text).toContain("직접 그리지 마세요");
   });
 });
 

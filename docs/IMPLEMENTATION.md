@@ -24,7 +24,7 @@
 | Protocol | Model Context Protocol, Streamable HTTP |
 | Validation | Zod |
 | Browser worker | Playwright, Chromium |
-| Document extraction | Poppler `pdftotext` |
+| Document extraction | 로컬 모드: pdf.js(`pdfjs-dist`) + `@napi-rs/canvas`. 홈서버 워커: Poppler `pdftotext` |
 | Test | Vitest, ESLint, TypeScript type checking |
 | Deployment | Docker Compose, systemd user service |
 | Connection | OpenAI Secure MCP Tunnel |
@@ -60,7 +60,7 @@
 
 홈서버와 Docker 없이 사용자 컴퓨터에서 stdio MCP 서버로 실행합니다. 강의자료는 처음 한 번만 LMS에서 받고, 이후 읽기·이미지·검색은 로컬 파일로 처리합니다. 저장 형식은 [STORAGE.md](./STORAGE.md)를 따릅니다.
 
-필요한 것: Node.js 22 이상, poppler(`pdftotext`, `pdfinfo`, `pdftocairo`, macOS는 `brew install poppler` 또는 `conda install -c conda-forge poppler`), Google Chrome.
+필요한 것: Node.js 22.13 이상, Google Chrome. PDF 처리는 pdf.js로 하므로 poppler는 필요 없습니다. poppler가 있으면 `CAMPUS_NEST_PDF_ENGINE=poppler`로 대신 쓰거나, 감사에서 pdf.js 결과와 비교할 수 있습니다.
 
 브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `CAMPUS_NEST_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
 
@@ -90,6 +90,7 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 |---|---|---|
 | `CAMPUS_NEST_DATA_DIR` | OS 앱 데이터 폴더 | 강의자료 저장 위치 |
 | `CAMPUS_NEST_BROWSER_IDLE_MS` | `300000` (5분) | 마지막 사용 후 브라우저를 닫을 때까지의 시간 |
+| `CAMPUS_NEST_PDF_ENGINE` | `pdfjs` | `pdfjs` 또는 `poppler` |
 | `CAMPUS_NEST_BROWSER` | `auto` | `auto`(Chrome 먼저, 없으면 Chromium), `chrome`, `chromium` |
 
 개발 중에는 `.env`를 둔 채 `npm run dev:stdio`로 실행할 수 있습니다.

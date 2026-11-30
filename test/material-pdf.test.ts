@@ -1,10 +1,21 @@
+import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { classifyPage, countChars, extractPages, getPageCount, renderPage } from "../src/materials/pdf.js";
+import { bigramSimilarity, compareEngineTexts } from "../src/audit/local-mode.js";
+import { classifyPage, countChars, defaultPdfEngine, extractPages, getPageCount, renderPage } from "../src/materials/pdf.js";
 
 const fixture = join(import.meta.dirname, "fixtures", "slides-3p.pdf");
+
+function hasPoppler(): boolean {
+  try {
+    execFileSync("pdfinfo", ["-v"], { stdio: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 describe("PDF 페이지 처리", () => {
   it("페이지 수를 읽는다", async () => {
@@ -45,5 +56,29 @@ describe("PDF 페이지 처리", () => {
 
   it("범위를 벗어난 페이지는 거부한다", async () => {
     await expect(renderPage(fixture, 4, 96)).rejects.toThrow("1부터 3 사이");
+  });
+});
+
+describe("PDF 엔진", () => {
+  it("기본은 pdf.js이고 환경 변수로 poppler를 고를 수 있다", () => {
+    expect(defaultPdfEngine(undefined)).toBe("pdfjs");
+    expect(defaultPdfEngine("POPPLER")).toBe("poppler");
+    expect(defaultPdfEngine("something")).toBe("pdfjs");
+  });
+
+  it.runIf(hasPoppler())("pdf.js와 poppler가 같은 쪽 종류와 비슷한 텍스트를 낸다", async () => {
+    const pdfjs = await extractPages(fixture, "pdfjs");
+    const poppler = await extractPages(fixture, "poppler");
+    const comparison = compareEngineTexts(pdfjs, poppler);
+    expect(comparison.kindAgree).toBe(3);
+    expect(comparison.similarity).toBeGreaterThan(0.95);
+    const image = await renderPage(fixture, 1, 96, "poppler");
+    expect(image.subarray(0, 4).toString("hex")).toBe("89504e47");
+  });
+
+  it("텍스트 유사도는 공백을 무시하고 0~1 사이로 잰다", () => {
+    expect(bigramSimilarity("가 나다", "가나 다")).toBe(1);
+    expect(bigramSimilarity("", "")).toBe(1);
+    expect(bigramSimilarity("abc", "xyz")).toBe(0);
   });
 });

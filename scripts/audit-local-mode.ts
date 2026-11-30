@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import {
   charHistogram,
   collectKeyPaths,
+  compareEngineTexts,
   countBy,
   fileExtension,
   freshnessCandidates,
@@ -17,6 +18,7 @@ import {
   sizeBucket,
   summarizeError,
   typeLabel,
+  type EngineComparison,
   type ErrorSummary,
   type HeaderPresence,
 } from "../src/audit/local-mode.js";
@@ -24,7 +26,7 @@ import { CanvasClient } from "../src/canvas/client.js";
 import { loadConfig } from "../src/config.js";
 import { toListingItem } from "../src/learning/local.js";
 import { LazyBrowserManager, LtiResourceFetcher, type LtiResource } from "../src/learning/lti.js";
-import { renderPage } from "../src/materials/pdf.js";
+import { extractPages, renderPage } from "../src/materials/pdf.js";
 import { MaterialStore } from "../src/storage/store.js";
 
 /**
@@ -51,6 +53,10 @@ interface DownloadCheck {
   downloadMs?: number;
   extractMs?: number;
   renderMs?: number;
+  /** 같은 PDF를 poppler로도 뽑아 비교한 결과 (poppler가 있을 때만) */
+  popplerComparison?: EngineComparison;
+  popplerExtractMs?: number;
+  popplerRenderMs?: number;
 }
 
 interface CourseReport {
@@ -72,7 +78,7 @@ const maxCourses = config.auditMaxCourses;
 const client = new CanvasClient({ baseUrl: config.canvasBaseUrl, accessToken: config.canvasAccessToken, timeoutMs: config.requestTimeoutMs });
 const browsers = new LazyBrowserManager(60_000);
 const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages);
-await preflight();
+const popplerAvailable = await preflight();
 const workDir = await mkdtemp(join(tmpdir(), "campus-nest-audit-"));
 const store = new MaterialStore(workDir);
 
@@ -170,9 +176,21 @@ async function checkDownload(courseId: string, resource: LtiResource): Promise<D
     check.charHistogram = charHistogram(all.map((page) => page.chars));
 
     step = "render";
+    const pdfPath = await store.getPdfPath(courseId, resource.resourceLocator);
     const renderStart = performance.now();
-    await renderPage(await store.getPdfPath(courseId, resource.resourceLocator), 1, 144);
+    await renderPage(pdfPath, 1, 144);
     check.renderMs = Math.round(performance.now() - renderStart);
+
+    if (popplerAvailable) {
+      step = "compare_poppler";
+      const popplerStart = performance.now();
+      const popplerPages = await extractPages(pdfPath, "poppler");
+      check.popplerExtractMs = Math.round(performance.now() - popplerStart);
+      check.popplerComparison = compareEngineTexts(all, popplerPages);
+      const popplerRenderStart = performance.now();
+      await renderPage(pdfPath, 1, 144, "poppler");
+      check.popplerRenderMs = Math.round(performance.now() - popplerRenderStart);
+    }
     check.ok = true;
   } catch (error) {
     check.error = summarizeError(error, step);
@@ -221,14 +239,22 @@ function renderSummary(reports: CourseReport[]): string {
         headerLine ?? "  헤더 정보 없음",
         `  시간: 받기 ${download.downloadMs}ms, 추출 ${download.extractMs}ms, 1쪽 렌더링 ${download.renderMs}ms`,
       );
+      const c = download.popplerComparison;
+      if (c) {
+        lines.push(
+          `  poppler 비교: 쪽 종류 일치 ${c.kindAgree}/${c.pages}, 글자 수 비율 ${c.charRatio ?? "-"}, `
+          + `텍스트 유사도 ${c.similarity}, 유사도 0.9 미만 ${c.lowSimilarityPages}쪽`,
+          `  poppler 시간: 추출 ${download.popplerExtractMs}ms, 1쪽 렌더링 ${download.popplerRenderMs}ms`,
+        );
+      }
     }
     lines.push("");
   }
   return lines.join("\n");
 }
 
-/** poppler 도구가 없으면 PDF를 받아도 처리할 수 없으므로 먼저 확인한다. */
-async function preflight(): Promise<void> {
+/** poppler가 있으면 기본 엔진(pdf.js) 결과와 비교한다. 없어도 감사는 진행한다. */
+async function preflight(): Promise<boolean> {
   const missing: string[] = [];
   for (const tool of ["pdfinfo", "pdftotext", "pdftocairo"]) {
     try {
@@ -238,6 +264,8 @@ async function preflight(): Promise<void> {
     }
   }
   if (missing.length > 0) {
-    process.stderr.write(`[audit] 경고: ${missing.join(", ")}이(가) 없습니다. macOS는 brew install poppler로 설치하세요. PDF 추출 단계는 실패합니다.\n`);
+    process.stderr.write(`[audit] ${missing.join(", ")}이(가) 없어 pdf.js 결과를 poppler와 비교하는 단계는 건너뜁니다.\n`);
+    return false;
   }
+  return true;
 }
