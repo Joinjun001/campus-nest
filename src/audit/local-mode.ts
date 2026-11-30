@@ -112,6 +112,8 @@ function messageHint(message: string, record: Record<string, unknown>): string |
   if (message.startsWith("PDF 응답을")) return "클릭 후 PDF 응답 없음";
   if (message.includes("PDF 페이지 수")) return "PDF 페이지 수 확인 실패";
   if (message.includes("Executable doesn't exist") || message.includes("browserType.launch")) return "브라우저 실행 실패";
+  if (/\.node\b|dlopen|code signature|not valid for use in process|@napi-rs\/canvas/i.test(message)) return "이미지 그리기 모듈(@napi-rs/canvas)을 불러오지 못함";
+  if (/pdfjs|pdf\.mjs|pdf\.worker/i.test(message)) return "pdf.js 로드 실패";
   return undefined;
 }
 

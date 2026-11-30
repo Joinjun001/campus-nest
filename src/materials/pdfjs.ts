@@ -28,10 +28,37 @@ let loaded: Promise<{ pdfjs: PdfJs; root: string }> | undefined;
 function load(): Promise<{ pdfjs: PdfJs; root: string }> {
   loaded ??= (async () => {
     const root = dirname(require.resolve("pdfjs-dist/package.json"));
-    const pdfjs = await import(pathToFileURL(join(root, "legacy", "build", "pdf.mjs")).href) as PdfJs;
-    return { pdfjs, root };
+    const build = join(root, "legacy", "build");
+    return withNodeDetection(async () => {
+      const pdfjs = await import(pathToFileURL(join(build, "pdf.mjs")).href) as PdfJs;
+      // 워커 모듈도 같은 판단으로 미리 불러와, pdf.js가 나중에 따로 불러오지 않고 이것을 쓰게 한다.
+      const worker = await import(pathToFileURL(join(build, "pdf.worker.mjs")).href) as unknown;
+      (globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker;
+      return { pdfjs, root };
+    });
   })();
   return loaded;
+}
+
+/**
+ * pdf.js는 불러올 때 실행 환경이 Node인지 브라우저인지 판단한다(isNodeJS).
+ * `process.versions.electron`이 있고 `process.type`이 "browser"가 아니면 브라우저로 보는데,
+ * Claude Desktop은 확장 프로그램을 Electron의 utility 프로세스(process.type === "utility")로 실행하므로 여기에 걸린다.
+ * 그러면 브라우저용 코드가 돌아 `document is not defined`로 실패한다.
+ * 그래서 pdf.js 모듈을 평가하는 동안에만 process.type을 비우고, 끝나면 원래대로 되돌린다.
+ */
+export async function withNodeDetection<T>(task: () => Promise<T>): Promise<T> {
+  const processType = (process as { type?: unknown }).type;
+  const looksLikeBrowser = Boolean(process.versions["electron"]) && Boolean(processType) && processType !== "browser";
+  const descriptor = looksLikeBrowser ? Object.getOwnPropertyDescriptor(process, "type") : undefined;
+  if (looksLikeBrowser) {
+    Object.defineProperty(process, "type", { value: undefined, configurable: true, writable: true, enumerable: true });
+  }
+  try {
+    return await task();
+  } finally {
+    if (descriptor) Object.defineProperty(process, "type", descriptor);
+  }
 }
 
 /** PDF를 열어 작업한 뒤 항상 닫는다. 한국어 PDF에 필요한 CMap과 표준 글꼴은 패키지 안의 파일을 쓴다. */

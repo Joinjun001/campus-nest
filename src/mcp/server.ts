@@ -8,6 +8,7 @@ import type { LearningResourceClient, LearningResourcePageImage } from "../learn
 import { LocalLearningService } from "../learning/local.js";
 import { BrowserUnavailableError } from "../learning/lti.js";
 import { MaterialStoreError } from "../storage/store.js";
+import { summarizeError } from "../audit/local-mode.js";
 import { pageImageWidgetHtml, pageImageWidgetUri } from "./page-image-widget.js";
 import { FIGURE_PLACEMENT_RULE, FIGURE_RULE, FIGURE_SHOWN_REMINDER, LOCAL_SERVER_INSTRUCTIONS, studyPromptText } from "./study-guide.js";
 
@@ -313,5 +314,22 @@ function safeErrorMessage(error: unknown): string {
   if (error instanceof MaterialStoreError || error instanceof BrowserUnavailableError) return error.message;
   if (error instanceof Error && error.message.startsWith("요청한 과제를")) return error.message;
   if (error instanceof Error && /learning worker|fetch failed|aborted/i.test(error.message)) return "강의자료 처리 서비스에 연결하지 못했습니다.";
-  return "LMS 데이터를 조회하는 중 오류가 발생했습니다.";
+  return `LMS 데이터를 조회하는 중 오류가 발생했습니다. ${diagnosticText(error)}`;
+}
+
+/**
+ * 원인을 알 수 있게 오류 종류·단계·짧은 메시지를 붙인다. 자세한 내용은 표준 오류(Claude 앱의 로컬 로그)에만 남긴다.
+ * 메시지는 첫 줄 200자까지만, URL 쿼리와 홈 폴더 경로는 지운다. 토큰은 Canvas 요청 헤더에만 있어 오류 메시지에 들어가지 않는다.
+ */
+function diagnosticText(error: unknown): string {
+  process.stderr.write(`[campus-nest] 도구 오류: ${error instanceof Error ? error.stack ?? error.message : String(error)}\n`);
+  const summary = summarizeError(error, "tool");
+  let current: unknown = error;
+  if (current instanceof Error && current.name === "LtiStageError" && current.cause instanceof Error) current = current.cause;
+  const raw = current instanceof Error ? current.message.split("\n")[0] ?? "" : "";
+  const home = process.env["HOME"];
+  const cleaned = (home ? raw.split(home).join("~") : raw).replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1").slice(0, 200);
+  const parts = [`단계 ${summary.stage}`, summary.name, summary.code, summary.status !== undefined ? `HTTP ${summary.status}` : undefined, summary.hint, cleaned]
+    .filter((part): part is string => typeof part === "string" && part.length > 0);
+  return `(진단: ${parts.join(" / ")})`;
 }

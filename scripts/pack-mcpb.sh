@@ -16,6 +16,7 @@ npm run build
 rm -rf "${stage}"
 mkdir -p "${stage}/dist" "${stage}/public"
 cp mcpb/manifest.json mcpb/icon.png package.json package-lock.json "${stage}/"
+cp -R mcpb/screenshots "${stage}/screenshots"
 cp -R dist/src "${stage}/dist/src"
 cp public/page-image-widget.js "${stage}/public/"
 # 소스맵과 타입 선언은 실행에 필요 없다.
