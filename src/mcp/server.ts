@@ -223,6 +223,31 @@ function registerLocalLearningTools(server: McpServer, learning: LocalLearningSe
     () => learning.pageImage(courseId, resourceLocator, page, dpi),
   ));
 
+  // 뷰어 전용 도구. Claude 앱이 도구 결과의 이미지를 뷰어에 넘겨주지 않을 때 뷰어가 직접 이미지를 받아 간다.
+  // Claude(모델)에게는 보이지 않으므로 이미지가 대화 용량을 두 번 쓰지 않는다.
+  server.registerTool("load_page_image_for_viewer", {
+    title: "뷰어용 페이지 이미지",
+    description: "강의자료 페이지 뷰어가 이미지를 표시할 때만 쓰는 내부 도구입니다.",
+    inputSchema: z.object({
+      courseId: IdSchema,
+      resourceLocator: ResourceLocatorSchema,
+      page: z.number().int().min(1),
+      dpi: DpiSchema.default(144),
+    }),
+    _meta: { ui: { visibility: ["app"] } },
+    annotations: LocalCacheAnnotations,
+  }, async ({ courseId, resourceLocator, page, dpi }) => {
+    try {
+      const result = await learning.pageImage(courseId, resourceLocator, page, dpi);
+      return {
+        content: [{ type: "text", text: `${result.title} ${result.page}쪽 뷰어용 이미지` }],
+        structuredContent: { ...result },
+      };
+    } catch (error) {
+      return { isError: true, content: [{ type: "text", text: safeErrorMessage(error) }] };
+    }
+  });
+
   server.registerTool("search_learning_resources", {
     title: "강의자료 검색",
     description: "로컬에 받아 둔 강의자료의 모든 쪽에서 검색어를 찾아 자료·쪽 번호·주변 문장을 돌려줍니다. 조사가 붙은 단어도 찾으며, 많이 나온 쪽이 먼저 옵니다. 아직 받지 않은 자료는 검색되지 않습니다.",

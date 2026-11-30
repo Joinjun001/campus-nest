@@ -314,7 +314,7 @@ export class LtiResourceFetcher {
       const known = this.moduleItemKinds ? await this.moduleItemKinds.readModuleItemKinds(courseId) : {};
       const plan = planModuleChecks(candidates, known, this.now(), options.recheck ?? false);
       const checkedAt = this.now().toISOString();
-      const outcomes = await mapConcurrent(plan.check, 3, async (candidate) => {
+      const outcomes = await mapConcurrent(plan.check, 5, async (candidate) => {
         try {
           const session = await this.openModulePdf(browser, courseId, candidate, 12_000);
           if (!session) return { candidate, kind: "not_pdf" as const };

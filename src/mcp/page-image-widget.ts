@@ -32,7 +32,7 @@ export const pageImageWidgetHtml = `<!doctype html>
     * { box-sizing: border-box; }
     body { margin: 0; background: transparent; color: var(--color-text-primary, CanvasText); }
     figure { margin: 0; display: grid; gap: 10px; }
-    img { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; border-radius: 10px; background: white; }
+    img, canvas { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; border-radius: 10px; background: white; }
     figcaption { font-size: 13px; line-height: 1.45; color: var(--color-text-secondary, GrayText); }
     .status { min-height: 72px; display: grid; place-items: center; padding: 20px; color: var(--color-text-secondary, GrayText); }
   </style>

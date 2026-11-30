@@ -247,6 +247,16 @@ describe("로컬 모드 MCP 도구", () => {
     expect(badRange.isError).toBe(true);
     expect(badRange.content).toMatchObject([{ type: "text", text: "페이지 번호는 1부터 3 사이여야 합니다." }]);
 
+    // 뷰어 전용 도구는 Claude(모델)에게는 숨기고, 뷰어가 이미지를 직접 받아 갈 수 있게 한다.
+    const viewerTool = (await client.listTools()).tools.find((tool) => tool.name === "load_page_image_for_viewer");
+    expect(viewerTool?._meta).toMatchObject({ ui: { visibility: ["app"] } });
+    const viewerImage = await client.callTool({
+      name: "load_page_image_for_viewer",
+      arguments: { courseId: "12345", resourceLocator: "course-resource:678", page: 2, dpi: 96 },
+    });
+    const viewerData = (viewerImage.structuredContent as { imageData?: string }).imageData ?? "";
+    expect(Buffer.from(viewerData, "base64").subarray(0, 4).toString("hex")).toBe("89504e47");
+
     // 그림이 필요하면 직접 그리지 말고 교재 원본 쪽을 보여 주라는 규칙이 세 군데로 전달된다.
     expect(client.getInstructions()).toContain("직접 그리지 마세요");
     const pagesTool = (await client.listTools()).tools.find((tool) => tool.name === "get_learning_resource_pages");

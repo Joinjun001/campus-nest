@@ -145,6 +145,6 @@ describe("MCP server", () => {
       mimeType: "text/html;profile=mcp-app",
     });
     const widgetContent = resource.contents[0];
-    expect(widgetContent && "text" in widgetContent ? widgetContent.text : "").toContain("CollegeHelper PDF page viewer");
+    expect(widgetContent && "text" in widgetContent ? widgetContent.text : "").toContain("Campus Nest PDF page viewer");
   });
 });
