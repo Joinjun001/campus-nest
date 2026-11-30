@@ -259,6 +259,10 @@ describe("로컬 모드 MCP 도구", () => {
 
     // 그림이 필요하면 직접 그리지 말고 교재 원본 쪽을 보여 주라는 규칙이 세 군데로 전달된다.
     expect(client.getInstructions()).toContain("직접 그리지 마세요");
+    // 그림은 글 사이사이 제자리에서 부르고, 링크나 파일로 다시 넣지 않게 한다.
+    expect(client.getInstructions()).toContain("미리 호출하지 마세요");
+    expect(client.getInstructions()).toContain("마크다운 이미지 링크");
+    expect(image.content).toMatchObject([{ type: "image" }, { type: "text", text: expect.stringContaining("이미 보입니다") }]);
     const pagesTool = (await client.listTools()).tools.find((tool) => tool.name === "get_learning_resource_pages");
     expect(pagesTool?.description).toContain("get_learning_resource_page_image로 원본 쪽을 그대로");
     const visual = await client.callTool({

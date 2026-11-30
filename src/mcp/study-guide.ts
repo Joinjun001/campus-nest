@@ -8,10 +8,21 @@
 /** 한 번의 답변에 넣을 교재 그림의 최대 장수. 이미지는 대화 용량을 많이 쓰므로 핵심 그림만 고른다. */
 export const MAX_FIGURES_PER_ANSWER = 4;
 
+/**
+ * 그림을 놓는 방법. Claude 앱은 도구 호출 카드를 호출한 순서대로 그 자리에 그리므로,
+ * 그림이 설명 사이에 나오려면 글을 쓰다가 그 지점에서 도구를 불러야 한다.
+ * 도구 결과의 이미지 주소는 사용자에게 공개되지 않아 마크다운 이미지로 넣으면 깨진다.
+ */
+export const FIGURE_PLACEMENT_RULE
+  = "그림은 답변을 쓰는 도중, 그 그림을 설명하는 문단 바로 앞이나 뒤에서 get_learning_resource_page_image를 호출해 그 자리에 나오게 하세요. "
+  + "답변을 시작하기 전에 그림을 한꺼번에 미리 호출하지 마세요. 쪽 텍스트는 먼저 읽어도 되지만 이미지는 글 사이사이에서 호출합니다. "
+  + "이미지는 도구 결과 카드로 바로 보이므로, 이미지 주소나 마크다운 이미지 링크(![](...))를 글에 넣지 말고, 같은 그림을 파일로 다시 보내지도 마세요(사용자가 파일을 요청할 때만 보냅니다). "
+  + "카드에 자료 제목과 쪽 번호가 나오므로 글에는 \"6쪽 그림\"처럼 짧게만 언급하세요. ";
+
 export const FIGURE_RULE
   = "그림·도표·다이어그램으로 설명해야 할 때는 직접 그리지 마세요(SVG, 시각화 도구, Mermaid, ASCII 그림 모두 포함). "
   + "대신 교재에서 그 그림이 있는 쪽을 찾아 get_learning_resource_page_image로 원본 쪽을 그대로 보여 주세요. "
-  + "그림은 관련 설명 바로 옆에 넣고, 이미지 아래에 자료 제목과 쪽 번호를 적으세요. "
+  + FIGURE_PLACEMENT_RULE
   + `한 답변에 최대 ${MAX_FIGURES_PER_ANSWER}장까지, 설명에 꼭 필요한 그림만 고르세요. `
   + "교재에 맞는 그림이 없을 때만 직접 그리고, 그때는 교재에 없는 그림이라 직접 그렸다고 밝히세요.";
 
@@ -26,6 +37,11 @@ export const LOCAL_SERVER_INSTRUCTIONS = [
   FIGURE_SEARCH_HINT,
 ].join("\n");
 
+/** 페이지 이미지 도구 결과에 붙여, 방금 보여 준 그림을 다시 넣지 않고 다음 그림은 제자리에서 부르게 한다. */
+export const FIGURE_SHOWN_REMINDER
+  = "이 이미지는 지금 이 위치에 카드로 사용자에게 이미 보입니다. 이미지 주소나 마크다운 링크로 다시 넣거나 파일로 다시 보내지 마세요. "
+  + "이어서 이 그림에 대한 설명을 쓰고, 다음 그림은 그 그림을 설명할 차례가 되었을 때 호출하세요.";
+
 /** "강의자료로 공부하기" 바로가기를 골랐을 때 대화에 넣을 요청 */
 export function studyPromptText(course?: string, material?: string, focus?: string): string {
   const target = [
@@ -38,7 +54,8 @@ export function studyPromptText(course?: string, material?: string, focus?: stri
     target,
     "",
     "정리 방식:",
-    "- 먼저 자료 목록에서 해당 자료를 찾고, get_learning_resource_pages로 필요한 쪽을 모두 읽은 뒤 정리하세요.",
+    "- 먼저 자료 목록에서 해당 자료를 찾고, get_learning_resource_pages로 필요한 쪽 텍스트를 모두 읽은 뒤 정리를 시작하세요. 이때 이미지는 아직 부르지 않습니다.",
+    "- 정리 글을 쓰다가 그림이 필요한 지점에 오면 그때 get_learning_resource_page_image를 호출하고, 카드 바로 아래에 그 그림 설명을 이어 쓰세요.",
     `- ${FIGURE_RULE}`,
     `- ${FIGURE_SEARCH_HINT}`,
     "- 각 내용 옆에 근거가 된 쪽 번호를 적어 주세요.",

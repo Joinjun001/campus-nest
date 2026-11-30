@@ -81,7 +81,7 @@ export class LocalLearningService {
     const notes = [
       ...(usedOldCopy ? ["LMS에 새 파일이 올라왔지만 받지 못해 예전에 받아 둔 자료를 보여 줍니다."] : []),
       ...(visualPages.length > 0
-        ? [`${visualPages.join(", ")}쪽은 텍스트가 적거나 없습니다. 그림·도표·스캔본일 수 있으니 get_learning_resource_page_image로 확인하세요. 이 쪽의 그림으로 설명할 때는 직접 그리지 말고 원본 쪽 이미지를 보여 주세요.`]
+        ? [`${visualPages.join(", ")}쪽은 텍스트가 적거나 없습니다. 그림·도표·스캔본일 수 있으니 get_learning_resource_page_image로 확인하세요. 이 쪽의 그림으로 설명할 때는 직접 그리지 말고 원본 쪽 이미지를 보여 주세요. 이미지는 답변을 쓰다가 그 그림을 설명하는 자리에서 호출하고, 미리 한꺼번에 호출하지 마세요.`]
         : []),
     ];
     return {
