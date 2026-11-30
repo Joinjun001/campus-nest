@@ -25,7 +25,6 @@ for target in "${targets[@]}"; do
   rm -rf "${stage}"
   mkdir -p "${stage}/dist" "${stage}/public"
   cp mcpb/icon.png package.json package-lock.json LICENSE "${stage}/"
-  cp -R mcpb/screenshots "${stage}/screenshots"
   cp -R dist/src "${stage}/dist/src"
   cp public/page-image-widget.js "${stage}/public/"
   find "${stage}/dist" \( -name "*.map" -o -name "*.d.ts" \) -delete

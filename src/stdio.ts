@@ -3,7 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { CanvasClient } from "./canvas/client.js";
 import { CanvasService } from "./canvas/service.js";
 import { loadConfig } from "./config.js";
-import { LocalLearningService } from "./learning/local.js";
+import { LocalLearningService, SupportedLmsOrigins, UnsupportedLmsFetcher } from "./learning/local.js";
 import { LazyBrowserManager, LtiResourceFetcher } from "./learning/lti.js";
 import { createCampusNestMcpServer } from "./mcp/server.js";
 import { resolveDataDir } from "./storage/paths.js";
@@ -25,7 +25,9 @@ const browsers = new LazyBrowserManager(Number.isSafeInteger(idleMs) && idleMs >
 const dataDir = resolveDataDir();
 const store = new MaterialStore(dataDir);
 const fetcher = new LtiResourceFetcher(client, config.canvasBaseUrl, browsers, config.auditMaxPages, { moduleItemKinds: store });
-const learning = new LocalLearningService(store, fetcher);
+// 강의자료 받기는 HY-ON 화면 구조에 맞춰져 있다. 다른 학교면 브라우저를 띄우지 않고 바로 안내한다.
+const supported = SupportedLmsOrigins.includes(new URL(config.canvasBaseUrl).origin);
+const learning = new LocalLearningService(store, supported ? fetcher : new UnsupportedLmsFetcher());
 
 const server = createCampusNestMcpServer(service, learning);
 await server.connect(new StdioServerTransport());

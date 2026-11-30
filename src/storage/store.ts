@@ -299,7 +299,8 @@ export class MaterialStore {
 
   // ── 내부 ───────────────────────────────────────────────
 
-  private async listCachedCourseIds(): Promise<string[]> {
+  /** 데이터 폴더에 있는 과목 ID 목록 */
+  async listCachedCourseIds(): Promise<string[]> {
     try {
       const entries = await readdir(this.dataDir, { withFileTypes: true });
       return entries

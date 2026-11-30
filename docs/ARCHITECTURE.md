@@ -132,7 +132,7 @@ Claude Desktop은 확장 프로그램을 Electron utility 프로세스로 실행
 
 ### 감사 먼저
 
-학교마다 Canvas 설정과 권한이 다르기 때문에, 문서에 있는 기능도 실제로 되는지 먼저 확인합니다. `npm run audit`(Canvas API)과 `npm run audit:local`(강의자료 흐름)은 값 없이 필드 이름·개수·분포·시간만 기록합니다. 캐시 갱신 기준, 그림 쪽 기준(80자), pdf.js 전환은 모두 이 감사 결과를 근거로 정했습니다.
+학교마다 Canvas 설정과 권한이 다르기 때문에, 문서에 있는 기능도 실제로 되는지 먼저 확인합니다. `npm run audit`(Canvas API), `npm run audit:local`(강의자료 흐름), `npm run audit:modules`(모듈 항목 신호)는 값 없이 필드 이름·개수·분포·시간만 기록합니다. 캐시 갱신 기준, 그림 쪽 기준(80자), pdf.js 전환은 모두 이 감사 결과를 근거로 정했습니다.
 
 ## 지운 것
 

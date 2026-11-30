@@ -91,15 +91,6 @@ export interface BrowserProvider {
   use<T>(task: (browser: Browser) => Promise<T>): Promise<T>;
 }
 
-/** 늘 떠 있는 브라우저 하나를 쓰는 공급자. 홈서버 워커용. */
-export class StaticBrowserProvider implements BrowserProvider {
-  constructor(private readonly browser: Browser) {}
-  use<T>(task: (browser: Browser) => Promise<T>): Promise<T> {
-    return task(this.browser);
-  }
-}
-
-
 export type BrowserPreference = "auto" | "chrome" | "msedge" | "chromium";
 
 /** Linux 배포판이 Chromium을 설치하는 흔한 위치. Playwright가 스스로 찾지 못하므로 직접 넘긴다. */
@@ -423,10 +414,9 @@ export class LtiResourceFetcher {
       `/api/v1/courses/${encodeURIComponent(courseId)}/external_tools/sessionless_launch`,
       { id: toolId, launch_type: "course_navigation" },
     );
-    const context = await browser.newContext({ serviceWorkers: "block" });
+    const context = await this.newReadOnlyContext(browser);
     const page = await context.newPage();
     try {
-      await this.installReadOnlyRouting(page);
       const responsePromise = page.waitForResponse((response) => {
         try {
           const url = new URL(response.url());
@@ -478,6 +468,8 @@ export class LtiResourceFetcher {
       return itemsPage.items.flatMap((item): ModuleCandidate[] => {
         const parsed = ModuleItemSchema.safeParse(item);
         if (!parsed.success || parsed.data.type !== "ExternalTool") return [];
+        // 동영상 강의 같은 문서가 아닌 항목은 브라우저로 열지 않는다(열람·출석 기록 방지, 시간 절약).
+        if (isNonDocumentModuleItem(item as Record<string, unknown>)) return [];
         return [{
           moduleId: parsed.data.module_id,
           moduleItemId: parsed.data.id,
@@ -501,10 +493,9 @@ export class LtiResourceFetcher {
       `/api/v1/courses/${encodeURIComponent(courseId)}/external_tools/sessionless_launch`,
       { launch_type: "module_item", module_item_id: candidate.moduleItemId },
     );
-    const context = await browser.newContext({ serviceWorkers: "block" });
+    const context = await this.newReadOnlyContext(browser);
     const page = await context.newPage();
     try {
-      await this.installReadOnlyRouting(page);
       const responsePromise = page.waitForResponse((response) => {
         try {
           return response.request().method() === "GET" && response.status() >= 200 && response.status() < 300
@@ -530,11 +521,17 @@ export class LtiResourceFetcher {
     }
   }
 
-  /** GET만 허용하고, 같은 Canvas 호스트의 최초 LTI 진입 POST 한 번만 예외로 둔다. */
-  private async installReadOnlyRouting(page: Page): Promise<void> {
+  /**
+   * 읽기 전용 브라우저 세션을 만든다. 규칙은 탭이 아니라 세션 전체에 걸어서, 자료를 누를 때 열리는 새 탭에도 적용된다.
+   * - GET만 허용하고, 같은 Canvas 호스트의 최초 LTI 진입 POST 한 번만 예외로 둔다.
+   * - 동영상·음성(media) 요청은 GET이어도 막는다. 강의 영상을 재생하지 않아 시청 기록이 생기지 않고 대역폭도 쓰지 않는다.
+   */
+  private async newReadOnlyContext(browser: Browser): Promise<BrowserContext> {
+    const context = await browser.newContext({ serviceWorkers: "block" });
     let allowedHandshake = false;
-    await page.route("**/*", async (route) => {
+    await context.route("**/*", async (route) => {
       const request = route.request();
+      if (request.resourceType() === "media" || isMediaUrl(request.url())) return route.abort("blockedbyclient");
       if (request.method() === "GET") return route.continue();
       try {
         const url = new URL(request.url());
@@ -546,6 +543,7 @@ export class LtiResourceFetcher {
       } catch { /* Invalid request URLs are blocked below. */ }
       return route.abort("blockedbyclient");
     });
+    return context;
   }
 
   private trustedLaunchUrl(value: unknown): URL {
@@ -614,6 +612,31 @@ function waitForContextResponse(
 export function isPdfCourseResource(contentType: string | null | undefined, fileName: string | null | undefined): boolean {
   if ((contentType ?? "").trim().toLowerCase().includes("pdf")) return true;
   return /\.pdf$/i.test((fileName ?? "").trim());
+}
+
+/**
+ * 열어 보지 않아도 PDF가 아니라고 알 수 있는 모듈 항목(동영상 강의 등).
+ * HY-ON 모듈 항목 API에서 확인한 신호만 쓴다. 신호는 `npm run audit:modules`(값 없이 패턴·개수만 기록)로 확인해 추가한다.
+ */
+export function isNonDocumentModuleItem(raw: Record<string, unknown>): boolean {
+  const text = [raw["external_url"], raw["url"], raw["html_url"]]
+    .filter((value): value is string => typeof value === "string")
+    .join(" ")
+    .toLowerCase();
+  return NonDocumentUrlPatterns.some((pattern) => pattern.test(text));
+}
+
+/** 동영상·음성 콘텐츠를 가리키는 URL 패턴. audit:modules 결과로 확인된 것만 넣는다. */
+export const NonDocumentUrlPatterns: readonly RegExp[] = [
+  /\.(mp4|m4v|mov|webm|m3u8|mp3|m4a)(\?|$|\s)/,
+];
+
+function isMediaUrl(value: string): boolean {
+  try {
+    return /\.(mp4|m4v|mov|webm|m3u8|ts|mp3|m4a|aac)$/i.test(new URL(value).pathname);
+  } catch {
+    return false;
+  }
 }
 
 export function isAllowedPdf(url: URL): boolean {

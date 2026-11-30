@@ -39,7 +39,7 @@
 | `get_learning_resource_pages` | 과목 ID, 자료 식별자, 시작·끝 쪽 | 쪽 번호가 붙은 텍스트(최대 10쪽, 20,000자), 이어 읽을 쪽, 안내 note |
 | `get_learning_resource_page_image` | 과목 ID, 자료 식별자, 쪽, DPI(96·144·192) | 원본 쪽 PNG와 뷰어 카드 |
 | `search_learning_resources` | 검색어, 과목 ID 목록 | 받아 둔 자료에서 찾은 자료·쪽·주변 문장 |
-| `sync_course_learning_resources` | 과목 ID | 받지 않은 PDF를 한꺼번에 받은 결과(최대 20개) |
+| `sync_course_learning_resources` | 과목 ID | 받지 않은 PDF를 한꺼번에 받은 결과(한 번에 최대 5개, 남은 개수 `remaining`) |
 
 **그 밖**
 
@@ -116,6 +116,7 @@ npm run check
 |---|---|
 | `npm run audit` | Canvas API 엔드포인트별 지원 여부, 필드 이름, 항목 수 |
 | `npm run audit:local` | 강의자료 목록 → PDF 받기 → 쪽별 추출 → 1쪽 렌더링. 필드 이름, 자료 종류 분포, 헤더 유무, 쪽 종류·글자 수 분포, 단계별 시간. poppler가 있으면 pdf.js 결과와 비교 |
+| `npm run audit:modules` | 받아 둔 판별 결과(pdf / 아님)와 모듈 항목 API를 맞대어, URL 모양·완료 조건별 개수를 셉니다. 동영상처럼 열지 않고 거를 수 있는 신호를 찾는 용도. 브라우저를 띄우지 않습니다 |
 
 `audit:local`은 활성 과목 중 `AUDIT_MAX_COURSES`개(기본 3)를 보고, 과목마다 자료를 하나씩만 받습니다. 받은 PDF는 임시 폴더에서 처리한 뒤 지웁니다.
 
@@ -149,7 +150,8 @@ Claude Desktop 상세 화면은 설명(`long_description`) 안의 이미지를 �
 
 ## 제한 사항
 
-- 강의자료실 PDF 받기는 한양대 HY-ON(강의자료실 LTI, HY-CMS)에 맞춰져 있습니다. 다른 학교에서는 과목·과제·공지 도구만 동작합니다.
+- 강의자료실 PDF 받기는 한양대 HY-ON(강의자료실 LTI, HY-CMS)에 맞춰져 있습니다. 다른 학교에서는 과목·과제·공지 도구만 동작하고, 강의자료 도구는 바로 "아직 HY-ON만 지원"이라고 답합니다.
+- 모듈 항목은 열어 봐야 PDF인지 알 수 있어 첫 목록 조회가 느립니다. 동영상 요청은 막지만, 동영상 항목을 열지 않고 거르는 규칙은 `audit:modules` 결과로 채워야 합니다.
 - 강의자료는 PDF만 지원합니다. hwp·docx는 목록에서 빠집니다.
 - 모듈 자료는 바뀌었는지 자동으로 확인하지 않습니다. ETag만 기록합니다.
 - 페이지 이미지는 쪽 전체를 보여 줍니다. 그림만 잘라 내지는 않습니다.

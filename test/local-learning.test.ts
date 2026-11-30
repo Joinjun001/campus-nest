@@ -132,6 +132,12 @@ describe("LocalLearningService", () => {
     const fallback = await learning.readPages("12345", "course-resource:678", 1);
     expect(fallback["note"]).toContain("예전에 받아 둔 자료");
 
+    // 실패 직후에는 다시 받느라 기다리지 않고 예전 자료를 바로 보여 준다.
+    const again = await learning.readPages("12345", "course-resource:678", 1);
+    expect(again["note"]).toContain("예전에 받아 둔 자료");
+    expect(fetcher.downloadPdf).toHaveBeenCalledTimes(2);
+
+    now = new Date(now.getTime() + 11 * 60_000);
     await learning.readPages("12345", "course-resource:678", 1);
     expect(fetcher.downloadPdf).toHaveBeenCalledTimes(3);
     const after = await learning.listResources("12345");

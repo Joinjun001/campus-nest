@@ -221,3 +221,19 @@ function bigrams(text: string): Map<string, number> {
   if (chars.length === 1) counts.set(chars[0]!, 1);
   return counts;
 }
+
+/**
+ * URL을 값 없이 모양만 남긴다. 숫자 덩어리는 :id, 쿼리는 키 이름만(값 없음), 확장자는 유지한다.
+ * 예: https://host/learningx/lti/items/123/view?token=..&type=movie → host/learningx/lti/items/:id/view?token&type
+ */
+export function urlSignature(value: unknown): string {
+  if (typeof value !== "string") return "(없음)";
+  try {
+    const url = new URL(value);
+    const path = url.pathname.replace(/[0-9a-f]{16,}/gi, ":hash").replace(/\d+/g, ":id");
+    const keys = [...new Set(url.searchParams.keys())].sort();
+    return `${url.hostname}${path}${keys.length > 0 ? `?${keys.join("&")}` : ""}`;
+  } catch {
+    return "(잘못된 URL)";
+  }
+}

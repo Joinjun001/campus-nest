@@ -25,11 +25,33 @@ export interface ResourceFetcher {
   downloadPdf(courseId: string, locator: string): Promise<DownloadedPdf>;
 }
 
+/** 강의자료 받기를 지원하지 않는 학교(Canvas 주소가 HY-ON이 아님)에서 바로 알려 주는 오류 */
+export class UnsupportedLmsError extends Error {
+  constructor() {
+    super("강의자료 받기는 아직 한양대학교 HY-ON(https://learning.hanyang.ac.kr)만 지원합니다. 과목·과제·공지·모듈 조회는 지금 학교에서도 쓸 수 있습니다.");
+    this.name = "UnsupportedLmsError";
+  }
+}
+
+/** HY-ON이 아닌 학교용. 브라우저를 띄우거나 모듈을 하나씩 열지 않고 바로 안내한다. */
+export class UnsupportedLmsFetcher implements ResourceFetcher {
+  listResources(): Promise<LtiResource[]> {
+    return Promise.reject(new UnsupportedLmsError());
+  }
+  downloadPdf(): Promise<DownloadedPdf> {
+    return Promise.reject(new UnsupportedLmsError());
+  }
+}
+
+export const SupportedLmsOrigins: readonly string[] = ["https://learning.hanyang.ac.kr"];
+
 export interface LocalLearningOptions {
   /** 이 시간 안에 받은 목록이 있으면 LMS에 다시 묻지 않는다. */
   listingTtlMs?: number;
   /** 과목 동기화 한 번에 새로 받을 최대 자료 수 */
   maxSyncDownloads?: number;
+  /** 바뀐 자료를 다시 받지 못했을 때, 이 시간 동안은 다시 시도하지 않고 예전 자료를 쓴다. */
+  refreshRetryMs?: number;
   now?: () => Date;
 }
 
@@ -61,8 +83,10 @@ export interface SyncResult {
 export class LocalLearningService {
   private readonly listingTtlMs: number;
   private readonly maxSyncDownloads: number;
+  private readonly refreshRetryMs: number;
   private readonly now: () => Date;
   private readonly inflight = new Map<string, Promise<void>>();
+  private readonly failedRefreshAt = new Map<string, number>();
 
   constructor(
     private readonly store: MaterialStore,
@@ -70,7 +94,8 @@ export class LocalLearningService {
     options: LocalLearningOptions = {},
   ) {
     this.listingTtlMs = options.listingTtlMs ?? 30 * 60_000;
-    this.maxSyncDownloads = options.maxSyncDownloads ?? 20;
+    this.maxSyncDownloads = options.maxSyncDownloads ?? 5;
+    this.refreshRetryMs = options.refreshRetryMs ?? 10 * 60_000;
     this.now = options.now ?? (() => new Date());
   }
 
@@ -129,7 +154,8 @@ export class LocalLearningService {
   async search(query: string, courseIds: string[] = [], limit = 20): Promise<Record<string, unknown>> {
     const hits: SearchHit[] = await this.store.search(courseIds, query, limit);
     let notDownloaded = 0;
-    for (const courseId of courseIds) {
+    const searched = courseIds.length > 0 ? courseIds : await this.store.listCachedCourseIds();
+    for (const courseId of searched) {
       notDownloaded += (await this.store.listMaterials(courseId)).materials
         .filter((entry) => entry.status === "not_downloaded" || entry.status === "error").length;
     }
@@ -178,11 +204,19 @@ export class LocalLearningService {
   private async ensureCached(courseId: string, locator: string): Promise<boolean> {
     const cached = await this.store.isCached(courseId, locator);
     if (cached && !(await this.store.isStale(courseId, locator))) return false;
+    const key = `${courseId}:${locator}`;
+    const failedAt = this.failedRefreshAt.get(key);
+    // LMS가 응답하지 않을 때 읽을 때마다 다시 받느라 오래 기다리지 않도록, 실패 직후에는 예전 자료를 바로 쓴다.
+    if (cached && failedAt !== undefined && this.now().getTime() - failedAt < this.refreshRetryMs) return true;
     try {
       await this.download(courseId, locator);
+      this.failedRefreshAt.delete(key);
       return false;
     } catch (error) {
-      if (cached) return true;
+      if (cached) {
+        this.failedRefreshAt.set(key, this.now().getTime());
+        return true;
+      }
       throw error;
     }
   }

@@ -1,11 +1,12 @@
+import { homedir } from "node:os";
+
 import { McpServer, type CallToolResult } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { CanvasError } from "../canvas/errors.js";
 import { seoulDayRange, todayInSeoul } from "../canvas/service.js";
 import type { CanvasService } from "../canvas/service.js";
-import type { LocalLearningService} from "../learning/local.js";
-import { type LearningResourcePageImage } from "../learning/local.js";
+import { UnsupportedLmsError, type LearningResourcePageImage, type LocalLearningService } from "../learning/local.js";
 import { BrowserUnavailableError } from "../learning/lti.js";
 import { MaterialStoreError } from "../storage/store.js";
 import { summarizeError } from "../audit/local-mode.js";
@@ -222,7 +223,7 @@ function registerLocalLearningTools(server: McpServer, learning: LocalLearningSe
 
   server.registerTool("sync_course_learning_resources", {
     title: "과목 강의자료 한꺼번에 받기",
-    description: "과목의 강의자료 목록을 새로 받고, 아직 받지 않은 PDF를 한꺼번에 로컬에 저장합니다(한 번에 최대 20개). 시험공부 전이나 검색 전에 사용합니다. 이미 받은 자료는 건너뜁니다.",
+    description: "과목의 강의자료 목록을 새로 받고, 아직 받지 않은 PDF를 한꺼번에 로컬에 저장합니다(한 번에 최대 5개, 남은 개수는 결과의 remaining). 시험공부 전이나 검색 전에 사용합니다. 이미 받은 자료는 건너뜁니다.",
     inputSchema: z.object({ courseId: IdSchema.describe("Canvas 과목 ID") }),
     annotations: ReadOnlyAnnotations,
   }, async ({ courseId }) => toolCall(async () => ({ ...(await learning.syncCourse(courseId)) })));
@@ -259,9 +260,8 @@ async function toolCall(callback: () => Promise<Record<string, unknown>>): Promi
 
 function safeErrorMessage(error: unknown): string {
   if (error instanceof CanvasError) return error.message;
-  if (error instanceof MaterialStoreError || error instanceof BrowserUnavailableError) return error.message;
+  if (error instanceof MaterialStoreError || error instanceof BrowserUnavailableError || error instanceof UnsupportedLmsError) return error.message;
   if (error instanceof Error && error.message.startsWith("요청한 과제를")) return error.message;
-  if (error instanceof Error && /learning worker|fetch failed|aborted/i.test(error.message)) return "강의자료 처리 서비스에 연결하지 못했습니다.";
   return `LMS 데이터를 조회하는 중 오류가 발생했습니다. ${diagnosticText(error)}`;
 }
 
@@ -275,7 +275,7 @@ function diagnosticText(error: unknown): string {
   let current: unknown = error;
   if (current instanceof Error && current.name === "LtiStageError" && current.cause instanceof Error) current = current.cause;
   const raw = current instanceof Error ? current.message.split("\n")[0] ?? "" : "";
-  const home = process.env["HOME"];
+  const home = homedir();
   const cleaned = (home ? raw.split(home).join("~") : raw).replace(/(https?:\/\/[^\s?#]+)[?#]\S*/g, "$1").slice(0, 200);
   const parts = [`단계 ${summary.stage}`, summary.name, summary.code, summary.status !== undefined ? `HTTP ${summary.status}` : undefined, summary.hint, cleaned]
     .filter((part): part is string => typeof part === "string" && part.length > 0);
