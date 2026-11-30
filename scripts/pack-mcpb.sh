@@ -1,37 +1,52 @@
 #!/usr/bin/env bash
-# Claude Desktop 설치 파일(.mcpb)을 만든다.
-# 사용법: npm run pack:mcpb [-- <os> <cpu>]   기본값은 darwin arm64 (Apple Silicon Mac)
+# Claude Desktop 설치 파일(.mcpb)을 OS·CPU별로 만든다.
+# 사용법: npm run pack:mcpb                      → 배포 대상 전부
+#         npm run pack:mcpb -- darwin-arm64       → 지정한 대상만
+# 결과: build/campus-nest-<버전>-<대상>.mcpb 와, Releases의 "최신 파일" 주소용 고정 이름 build/release/campus-nest-<대상>.mcpb
 set -euo pipefail
 
-target_os="${1:-darwin}"
-target_cpu="${2:-arm64}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
-stage="${root}/build/mcpb-${target_os}-${target_cpu}"
+default_targets=(darwin-arm64 darwin-x64 win32-x64 linux-x64)
+targets=("$@")
+if [ ${#targets[@]} -eq 0 ]; then targets=("${default_targets[@]}"); fi
 version="$(node -p "require('${root}/mcpb/manifest.json').version")"
-out="${root}/build/campus-nest-${version}-${target_os}-${target_cpu}.mcpb"
 
 cd "${root}"
 npm run build
+mkdir -p build/release
 
-rm -rf "${stage}"
-mkdir -p "${stage}/dist" "${stage}/public"
-cp mcpb/manifest.json mcpb/icon.png package.json package-lock.json "${stage}/"
-cp -R mcpb/screenshots "${stage}/screenshots"
-cp -R dist/src "${stage}/dist/src"
-cp public/page-image-widget.js "${stage}/public/"
-# 소스맵과 타입 선언은 실행에 필요 없다.
-find "${stage}/dist" \( -name "*.map" -o -name "*.d.ts" \) -delete
+for target in "${targets[@]}"; do
+  target_os="${target%-*}"
+  target_cpu="${target##*-}"
+  stage="${root}/build/mcpb-${target}"
+  out="${root}/build/campus-nest-${version}-${target}.mcpb"
+  echo "== ${target} =="
 
-# 실행용 패키지만, 대상 OS·CPU용 네이티브 모듈(@napi-rs/canvas)로 설치한다.
-(cd "${stage}" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --os="${target_os}" --cpu="${target_cpu}")
+  rm -rf "${stage}"
+  mkdir -p "${stage}/dist" "${stage}/public"
+  cp mcpb/icon.png package.json package-lock.json "${stage}/"
+  cp -R mcpb/screenshots "${stage}/screenshots"
+  cp -R dist/src "${stage}/dist/src"
+  cp public/page-image-widget.js "${stage}/public/"
+  find "${stage}/dist" \( -name "*.map" -o -name "*.d.ts" \) -delete
+  # 대상 OS만 설치할 수 있게 manifest의 platforms를 바꾼다.
+  node -e "
+    const fs = require('fs');
+    const m = JSON.parse(fs.readFileSync('mcpb/manifest.json', 'utf8'));
+    m.compatibility.platforms = ['${target_os}'];
+    fs.writeFileSync('${stage}/manifest.json', JSON.stringify(m, null, 2) + '\n');
+  "
 
-# 대상 플랫폼용 캔버스 모듈이 실제로 들어갔는지 확인한다.
-if ! ls "${stage}/node_modules/@napi-rs/" | grep -q "canvas-${target_os}-${target_cpu}"; then
-  echo "대상 플랫폼용 @napi-rs/canvas 모듈이 없습니다: ${target_os}-${target_cpu}" >&2
-  exit 1
-fi
+  # 실행용 패키지만, 대상 OS·CPU용 네이티브 모듈(@napi-rs/canvas)로 설치한다.
+  (cd "${stage}" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund --os="${target_os}" --cpu="${target_cpu}" >/dev/null)
+  if ! ls "${stage}/node_modules/@napi-rs/" | grep -q "^canvas-${target_os}-${target_cpu}"; then
+    echo "대상 플랫폼용 @napi-rs/canvas 모듈이 없습니다: ${target}" >&2
+    exit 1
+  fi
 
-npx mcpb validate "${stage}/manifest.json"
-rm -f "${out}"
-npx mcpb pack "${stage}" "${out}"
-echo "만든 파일: ${out}"
+  npx mcpb validate "${stage}/manifest.json" >/dev/null
+  rm -f "${out}"
+  npx mcpb pack "${stage}" "${out}" >/dev/null
+  cp "${out}" "build/release/campus-nest-${target}.mcpb"
+  echo "만든 파일: ${out} ($(du -h "${out}" | cut -f1))"
+done

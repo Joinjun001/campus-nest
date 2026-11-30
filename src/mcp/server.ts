@@ -28,7 +28,7 @@ export function createCollegeHelperMcpServer(
   learning?: LearningResourceClient | LocalLearningService,
 ): McpServer {
   const server = new McpServer(
-    { name: "Campus Nest", version: "0.1.0" },
+    { name: "Campus Nest", version: "0.2.0" },
     learning instanceof LocalLearningService ? { instructions: LOCAL_SERVER_INSTRUCTIONS } : {},
   );
 

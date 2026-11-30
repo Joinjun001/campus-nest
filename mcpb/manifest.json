@@ -3,9 +3,9 @@
   "manifest_version": "0.3",
   "name": "campus-nest",
   "display_name": "Campus Nest",
-  "version": "0.1.6",
+  "version": "0.2.0",
   "description": "흩어진 강의자료, 업로드 없이 바로 Claude로 공부. Canvas(HY-ON) 강의자료를 내 컴퓨터에 모아 두고 쪽 단위로 읽고, 검색하고, 교재 원본 그림을 보면서 공부합니다.",
-  "long_description": "Campus Nest는 Canvas LMS를 쓰는 대학생을 위한 읽기 전용 MCP 서버입니다.\n\n- 과목, 과제, 공지, 모듈을 Canvas 공식 API로 조회합니다.\n- 한양대학교 HY-ON의 강의자료실과 주차별 모듈 PDF를 처음 한 번만 받아 내 컴퓨터에 저장합니다. 이후에는 LMS에 다시 가지 않고 쪽 단위로 읽고 검색합니다.\n- 설명에 그림이 필요하면 직접 그리지 않고 교재 원본 쪽을 대화 안에 보여 줍니다.\n\n과제 제출, 진도 변경, 성적 조회처럼 LMS 데이터를 바꾸는 기능은 없습니다. 강의자료와 토큰은 내 컴퓨터 밖으로 나가지 않습니다.\n\n강의자료실 PDF를 받으려면 Google Chrome이 설치되어 있어야 합니다.\n\n## Canvas 토큰 발급 방법\n\n설치 후 Configure에서 토큰을 넣어야 합니다. HY-ON 기준 화면입니다.\n\n**1. 왼쪽 메뉴 ① 계정 → ② 설정**\n\n![계정 메뉴에서 설정 누르기](screenshots/token-step1.png)\n\n**2. 설정 화면 아래쪽 ③ + 새 액세스 토큰**\n\n![새 액세스 토큰 버튼](screenshots/token-step2.png)\n\n**3. ④ 목적에 campus-nest 입력 → ⑤ 토큰 생성**\n\n![토큰 생성 창](screenshots/token-step3.png)\n\n**4.** 나온 긴 문자열을 바로 복사해 Configure의 \"Canvas 액세스 토큰\" 칸에 붙여 넣으세요. 창을 닫으면 다시 볼 수 없습니다.\n\n그림이 안 보이면: https://github.com/Joinjun001/campus-nest/blob/main/docs/TOKEN.md",
+  "long_description": "Campus Nest는 Canvas LMS를 쓰는 대학생을 위한 읽기 전용 MCP 서버입니다.\n\n- 과목, 과제, 공지, 모듈을 Canvas 공식 API로 조회합니다.\n- 한양대학교 HY-ON의 강의자료실과 주차별 모듈 PDF를 처음 한 번만 받아 내 컴퓨터에 저장합니다. 이후에는 LMS에 다시 가지 않고 쪽 단위로 읽고 검색합니다.\n- 설명에 그림이 필요하면 직접 그리지 않고 교재 원본 쪽을 대화 안에 보여 줍니다.\n\n과제 제출, 진도 변경, 성적 조회처럼 LMS 데이터를 바꾸는 기능은 없습니다. 강의자료와 토큰은 내 컴퓨터 밖으로 나가지 않습니다.\n\n강의자료실 PDF를 받을 때 Google Chrome을 씁니다. 없으면 Windows는 Microsoft Edge, Linux는 설치된 Chromium을 대신 씁니다.\n\n## Canvas 토큰 발급 방법\n\n설치 후 Configure에서 토큰을 넣어야 합니다. HY-ON 기준 화면입니다.\n\n**1. 왼쪽 메뉴 ① 계정 → ② 설정**\n\n![계정 메뉴에서 설정 누르기](screenshots/token-step1.png)\n\n**2. 설정 화면 아래쪽 ③ + 새 액세스 토큰**\n\n![새 액세스 토큰 버튼](screenshots/token-step2.png)\n\n**3. ④ 목적에 campus-nest 입력 → ⑤ 토큰 생성**\n\n![토큰 생성 창](screenshots/token-step3.png)\n\n**4.** 나온 긴 문자열을 바로 복사해 Configure의 \"Canvas 액세스 토큰\" 칸에 붙여 넣으세요. 창을 닫으면 다시 볼 수 없습니다.\n\n그림이 안 보이면: https://github.com/Joinjun001/campus-nest/blob/main/docs/TOKEN.md",
   "author": {
     "name": "Joinjun001",
     "url": "https://github.com/Joinjun001"
@@ -105,7 +105,9 @@
   "license": "UNLICENSED",
   "compatibility": {
     "platforms": [
-      "darwin"
+      "darwin",
+      "win32",
+      "linux"
     ],
     "runtimes": {
       "node": ">=22.13.0"

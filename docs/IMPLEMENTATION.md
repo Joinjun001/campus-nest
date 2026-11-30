@@ -62,7 +62,7 @@
 
 필요한 것: Node.js 22.13 이상, Google Chrome. PDF 처리는 pdf.js로 하므로 poppler는 필요 없습니다. poppler가 있으면 `CAMPUS_NEST_PDF_ENGINE=poppler`로 대신 쓰거나, 감사에서 pdf.js 결과와 비교할 수 있습니다.
 
-브라우저는 설치된 Google Chrome을 먼저 쓰고, 없을 때만 Playwright Chromium을 씁니다. Chrome이 없다면 `npx playwright install chromium`을 한 번 실행하세요. `CAMPUS_NEST_BROWSER=chrome` 또는 `chromium`으로 한쪽만 쓰게 할 수 있습니다.
+브라우저는 Google Chrome → Microsoft Edge → (Linux) 설치된 Chromium(`/usr/bin/chromium` 등) → Playwright Chromium 순서로 찾습니다. 소스로 실행하는데 셋 다 없으면 `npx playwright install chromium`을 한 번 실행하세요. `CAMPUS_NEST_BROWSER=chrome`, `msedge`, `chromium`으로 한쪽만 쓰게 할 수 있습니다.
 
 ```bash
 npm ci
@@ -91,7 +91,7 @@ Claude Desktop 설정 예시(`claude_desktop_config.json`). 토큰은 Canvas에�
 | `CAMPUS_NEST_DATA_DIR` | OS 앱 데이터 폴더 | 강의자료 저장 위치 |
 | `CAMPUS_NEST_BROWSER_IDLE_MS` | `300000` (5분) | 마지막 사용 후 브라우저를 닫을 때까지의 시간 |
 | `CAMPUS_NEST_PDF_ENGINE` | `pdfjs` | `pdfjs` 또는 `poppler` |
-| `CAMPUS_NEST_BROWSER` | `auto` | `auto`(Chrome 먼저, 없으면 Chromium), `chrome`, `chromium` |
+| `CAMPUS_NEST_BROWSER` | `auto` | `auto`(Chrome → Edge → 설치된 Chromium → Playwright Chromium), `chrome`, `msedge`, `chromium` |
 
 개발 중에는 `.env`를 둔 채 `npm run dev:stdio`로 실행할 수 있습니다.
 

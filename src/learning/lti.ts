@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import { chromium, type Browser, type BrowserContext, type Page, type Response } from "playwright-core";
 import { z } from "zod";
 
@@ -98,20 +100,43 @@ export class StaticBrowserProvider implements BrowserProvider {
   }
 }
 
-export type BrowserPreference = "auto" | "chrome" | "chromium";
+
+export type BrowserPreference = "auto" | "chrome" | "msedge" | "chromium";
+
+/** Linux 배포판이 Chromium을 설치하는 흔한 위치. Playwright가 스스로 찾지 못하므로 직접 넘긴다. */
+const SystemChromiumPaths = ["/usr/bin/chromium", "/usr/bin/chromium-browser", "/snap/bin/chromium"];
+
+export interface BrowserAttempt {
+  channel?: string;
+  executablePath?: string;
+}
 
 /**
- * 브라우저를 띄운다. 학생 대부분은 이미 Chrome을 쓰므로 설치된 Chrome을 먼저 쓰고,
- * 없으면 Playwright Chromium을 쓴다. 둘 다 없으면 설치 방법을 알려준다.
- * CAMPUS_NEST_BROWSER=chrome|chromium으로 한쪽만 쓰게 할 수 있다.
+ * 브라우저를 띄울 후보 순서. 학생 대부분이 쓰는 Chrome을 먼저, 그다음 Windows에 기본으로 깔린 Edge,
+ * Linux에 설치된 Chromium, 마지막으로 Playwright가 내려받은 Chromium(소스로 실행하는 경우)을 쓴다.
+ * CAMPUS_NEST_BROWSER=chrome|msedge|chromium으로 한쪽만 쓰게 할 수 있다.
  */
+export function browserAttempts(
+  preference: BrowserPreference,
+  platform: NodeJS.Platform = process.platform,
+  exists: (path: string) => boolean = existsSync,
+): BrowserAttempt[] {
+  const systemChromium = platform === "linux"
+    ? SystemChromiumPaths.filter((path) => exists(path)).map((executablePath) => ({ executablePath }))
+    : [];
+  switch (preference) {
+    case "chrome": return [{ channel: "chrome" }];
+    case "msedge": return [{ channel: "msedge" }];
+    case "chromium": return [...systemChromium, {}];
+    default: return [{ channel: "chrome" }, { channel: "msedge" }, ...systemChromium, {}];
+  }
+}
+
 export async function launchPreferredBrowser(
   preference: BrowserPreference = parseBrowserPreference(process.env["CAMPUS_NEST_BROWSER"]),
-  launch: (options: { headless: boolean; channel?: string }) => Promise<Browser> = (options) => chromium.launch(options),
+  launch: (options: { headless: boolean } & BrowserAttempt) => Promise<Browser> = (options) => chromium.launch(options),
+  attempts: BrowserAttempt[] = browserAttempts(preference),
 ): Promise<Browser> {
-  const attempts: { channel?: string }[] = preference === "chrome"
-    ? [{ channel: "chrome" }]
-    : preference === "chromium" ? [{}] : [{ channel: "chrome" }, {}];
   for (const attempt of attempts) {
     try {
       return await launch({ headless: true, ...attempt });
@@ -123,12 +148,12 @@ export async function launchPreferredBrowser(
 }
 
 export function parseBrowserPreference(value: string | undefined): BrowserPreference {
-  return value === "chrome" || value === "chromium" ? value : "auto";
+  return value === "chrome" || value === "msedge" || value === "chromium" ? value : "auto";
 }
 
 export class BrowserUnavailableError extends Error {
   constructor() {
-    super("강의자료를 받을 브라우저를 찾지 못했습니다. Google Chrome을 설치한 뒤 Claude를 다시 시작하세요. (소스로 실행하는 경우 `npx playwright install chromium`도 가능합니다.)");
+    super("강의자료를 받을 브라우저를 찾지 못했습니다. Google Chrome을 설치한 뒤 Claude를 다시 시작하세요. (Windows는 Microsoft Edge, Linux는 Chromium도 쓸 수 있습니다.)");
     this.name = "BrowserUnavailableError";
   }
 }

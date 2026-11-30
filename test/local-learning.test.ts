@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CanvasClient } from "../src/canvas/client.js";
 import { CanvasService } from "../src/canvas/service.js";
 import { LocalLearningService, type ResourceFetcher } from "../src/learning/local.js";
-import { BrowserUnavailableError, LazyBrowserManager, launchPreferredBrowser, parseBrowserPreference, type LtiResource } from "../src/learning/lti.js";
+import { browserAttempts, BrowserUnavailableError, LazyBrowserManager, launchPreferredBrowser, parseBrowserPreference, type LtiResource } from "../src/learning/lti.js";
 import { createCollegeHelperMcpServer } from "../src/mcp/server.js";
 import { MaterialStore } from "../src/storage/store.js";
 
@@ -347,10 +347,14 @@ describe("launchPreferredBrowser", () => {
     expect(launch).toHaveBeenCalledWith({ headless: true, channel: "chrome" });
   });
 
-  it("Chrome이 없으면 Playwright Chromium을 쓴다", async () => {
+  it("Chrome이 없으면 Edge, 그다음 설치된 Chromium, 마지막으로 Playwright Chromium 순서로 쓴다", async () => {
     const launch = vi.fn().mockRejectedValueOnce(new Error("no chrome")).mockResolvedValue(fakeBrowser);
     await expect(launchPreferredBrowser("auto", launch)).resolves.toBe(fakeBrowser);
-    expect(launch).toHaveBeenLastCalledWith({ headless: true });
+    expect(launch).toHaveBeenLastCalledWith({ headless: true, channel: "msedge" });
+    expect(browserAttempts("auto", "linux", (path) => path === "/usr/bin/chromium")).toEqual([
+      { channel: "chrome" }, { channel: "msedge" }, { executablePath: "/usr/bin/chromium" }, {},
+    ]);
+    expect(browserAttempts("auto", "win32", () => true)).toEqual([{ channel: "chrome" }, { channel: "msedge" }, {}]);
   });
 
   it("둘 다 없으면 설치 방법을 알려주는 오류를 낸다", async () => {
@@ -361,8 +365,9 @@ describe("launchPreferredBrowser", () => {
 
   it("환경 변수로 한쪽만 쓰게 할 수 있다", async () => {
     const launch = vi.fn().mockResolvedValue(fakeBrowser);
-    await launchPreferredBrowser("chromium", launch);
+    await launchPreferredBrowser("chromium", launch, browserAttempts("chromium", "darwin"));
     expect(launch).toHaveBeenCalledWith({ headless: true });
+    expect(parseBrowserPreference("msedge")).toBe("msedge");
     expect(parseBrowserPreference("chrome")).toBe("chrome");
     expect(parseBrowserPreference("firefox")).toBe("auto");
     expect(parseBrowserPreference(undefined)).toBe("auto");
