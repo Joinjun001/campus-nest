@@ -62,6 +62,15 @@ async function show(result: { content?: unknown[] | undefined; structuredContent
   caption.textContent = `${title} · ${page}/${pageCount}페이지${dpi ? ` · ${dpi} DPI` : ""}`;
   figure.append(canvas, caption);
   root!.replaceChildren(figure);
+  reportSize();
+}
+
+/** 그린 뒤의 실제 높이를 앱에 알려 카드가 이미지 크기만큼 커지게 한다. 자동 알림이 늦거나 빠질 때를 대비한다. */
+function reportSize(): void {
+  requestAnimationFrame(() => {
+    const height = Math.ceil(document.documentElement.scrollHeight);
+    void app.sendSizeChanged({ height }).catch(() => undefined);
+  });
 }
 
 function imageFromContent(content: readonly unknown[] | undefined): string | null {

@@ -32,7 +32,9 @@ export const pageImageWidgetHtml = `<!doctype html>
     * { box-sizing: border-box; }
     body { margin: 0; background: transparent; color: var(--color-text-primary, CanvasText); }
     figure { margin: 0; display: grid; gap: 10px; }
-    img, canvas { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; border-radius: 10px; background: white; }
+    /* 높이를 화면(vh) 기준으로 제한하면 Claude 앱처럼 카드 높이가 곧 화면인 곳에서 이미지가 작게 줄어든다.
+       카드 너비에 맞추고 원래 비율대로 그린 뒤, 그 높이만큼 카드를 늘려 달라고 앱에 알린다. */
+    img, canvas { display: block; width: 100%; height: auto; border-radius: 10px; background: white; }
     figcaption { font-size: 13px; line-height: 1.45; color: var(--color-text-secondary, GrayText); }
     .status { min-height: 72px; display: grid; place-items: center; padding: 20px; color: var(--color-text-secondary, GrayText); }
   </style>
