@@ -150,6 +150,7 @@ CollegeHelper를 홈서버용 HTTP 서비스에서 사용자 컴퓨터에서 도
 ```
 
 - 텍스트는 pdf.js(`pdfjs-dist`)로 쪽마다 뽑습니다. 줄 끝 표시를 줄바꿈으로 바꿉니다. npm 패키지라 설치 파일에 함께 들어가서 사용자가 따로 설치할 것이 없습니다.
+- 2026-11-30 HY-ON 감사에서 실제 자료 4개(46쪽)를 poppler와 비교했습니다. 쪽 종류 판정은 46쪽 모두 같았고, 글자 수 비율은 1.0, 쪽별 텍스트 유사도는 자료별 0.947~0.991이었습니다(0.9 미만인 쪽 없음). 추출·렌더링 속도도 비슷했습니다. 처음 한 번은 pdf.js를 불러오느라 약 1.8초 더 걸립니다.
 - `CAMPUS_NEST_PDF_ENGINE=poppler`면 설치된 poppler(`pdftotext`)를 대신 씁니다. 이때 `extractor.tool`은 `pdftotext`가 됩니다. 감사(`npm run audit:local`)는 poppler가 있으면 두 결과를 비교합니다.
 - `chars`는 공백을 뺀 글자 수입니다.
 - `kind` 판정 (기준값은 실제 자료를 보고 조정):
