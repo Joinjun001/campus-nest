@@ -615,21 +615,28 @@ export function isPdfCourseResource(contentType: string | null | undefined, file
 }
 
 /**
- * 열어 보지 않아도 PDF가 아니라고 알 수 있는 모듈 항목(동영상 강의 등).
- * HY-ON 모듈 항목 API에서 확인한 신호만 쓴다. 신호는 `npm run audit:modules`(값 없이 패턴·개수만 기록)로 확인해 추가한다.
+ * 열어 보지 않아도 PDF가 아니라고 알 수 있는 모듈 항목(동영상 강의).
+ *
+ * 2026-12-01 audit:modules(1과목, 외부 학습도구 20개: PDF 13, 아님 7) 결과:
+ * - 주소 모양과 API 필드 값은 PDF와 동영상이 같아 구분 신호가 아님
+ * - 제목에 video·vod가 있으면 PDF 0 / 아님 3, 동영상 확장자가 있으면 PDF 0 / 아님 1
+ * 그래서 제목으로 거른다. 다만 "Video Compression.pdf"처럼 문서 확장자가 붙은 제목은 문서로 보고 거르지 않는다.
+ * '영상'은 "영상처리" 같은 과목 자료 제목과 겹칠 수 있어 쓰지 않고, '동영상'·'녹화 강의'만 쓴다.
  */
 export function isNonDocumentModuleItem(raw: Record<string, unknown>): boolean {
-  const text = [raw["external_url"], raw["url"], raw["html_url"]]
+  const title = typeof raw["title"] === "string" ? raw["title"].toLowerCase() : "";
+  const urls = [raw["external_url"], raw["url"], raw["html_url"]]
     .filter((value): value is string => typeof value === "string")
     .join(" ")
     .toLowerCase();
-  return NonDocumentUrlPatterns.some((pattern) => pattern.test(text));
+  if (MediaExtension.test(urls) || MediaExtension.test(title)) return true;
+  if (DocumentExtension.test(title)) return false;
+  return VideoTitleWords.test(title);
 }
 
-/** 동영상·음성 콘텐츠를 가리키는 URL 패턴. audit:modules 결과로 확인된 것만 넣는다. */
-export const NonDocumentUrlPatterns: readonly RegExp[] = [
-  /\.(mp4|m4v|mov|webm|m3u8|mp3|m4a)(\?|$|\s)/,
-];
+const MediaExtension = /\.(mp4|m4v|mov|webm|m3u8|mp3|m4a|avi|wmv)(\?|$|\s|\))/;
+const DocumentExtension = /\.(pdf|pptx?|docx?|hwpx?|xlsx?)(\s|$|\))/;
+const VideoTitleWords = /\b(video|vod)\b|동영상|녹화\s*강의|녹화본/;
 
 function isMediaUrl(value: string): boolean {
   try {

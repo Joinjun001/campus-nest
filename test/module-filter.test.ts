@@ -10,6 +10,19 @@ describe("모듈 항목 거르기", () => {
     expect(isNonDocumentModuleItem({ external_url: "https://cdn.example.edu/live/index.m3u8?token=x" })).toBe(true);
   });
 
+  it("제목에 video·vod·동영상이 있으면 열지 않는다", () => {
+    expect(isNonDocumentModuleItem({ title: "Lec 3 video" })).toBe(true);
+    expect(isNonDocumentModuleItem({ title: "[VOD] 4주차" })).toBe(true);
+    expect(isNonDocumentModuleItem({ title: "5주차 강의 동영상" })).toBe(true);
+    expect(isNonDocumentModuleItem({ title: "lec05.mp4" })).toBe(true);
+  });
+
+  it("문서 확장자가 붙었거나 '영상처리'처럼 겹치는 말은 문서로 본다", () => {
+    expect(isNonDocumentModuleItem({ title: "Video Compression.pdf" })).toBe(false);
+    expect(isNonDocumentModuleItem({ title: "영상처리 lec 3" })).toBe(false);
+    expect(isNonDocumentModuleItem({ title: "note09" })).toBe(false);
+  });
+
   it("신호가 없는 항목은 그대로 열어 본다", () => {
     expect(isNonDocumentModuleItem({ external_url: "https://learning.example.edu/learningx/lti/items/12/view" })).toBe(false);
     expect(isNonDocumentModuleItem({})).toBe(false);
