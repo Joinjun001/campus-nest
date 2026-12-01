@@ -25,7 +25,7 @@ const LocalCacheAnnotations = { readOnlyHint: true, destructiveHint: false, idem
  */
 export function createCampusNestMcpServer(service: CanvasService, learning?: LocalLearningService): McpServer {
   const server = new McpServer(
-    { name: "Campus Nest", version: "0.2.1" },
+    { name: "Campus Nest", version: "0.2.2" },
     learning ? { instructions: LOCAL_SERVER_INSTRUCTIONS } : {},
   );
 
