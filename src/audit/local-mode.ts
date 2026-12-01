@@ -237,3 +237,25 @@ export function urlSignature(value: unknown): string {
     return "(잘못된 URL)";
   }
 }
+
+/** 제목을 남기지 않고 특징만 뽑는다. 동영상·문서 구분 신호를 찾는 감사용. */
+export function titleFeatures(title: unknown): string[] {
+  if (typeof title !== "string") return [];
+  const lower = title.toLowerCase();
+  const checks: [string, RegExp][] = [
+    ["확장자 .pdf", /\.pdf\b/],
+    ["확장자 .ppt/.pptx", /\.pptx?\b/],
+    ["확장자 동영상(.mp4 등)", /\.(mp4|mov|m4v|webm)\b/],
+    ["'동영상' 또는 '영상'", /영상/],
+    ["'video'·'vod'", /\b(video|vod)\b/],
+    ["'녹화'·'녹음'", /녹화|녹음/],
+    ["'강의'", /강의/],
+    ["'자료'·'슬라이드'·'교안'", /자료|슬라이드|교안/],
+    ["'ppt'·'pdf'(확장자 아님)", /(?<!\.)\b(ppt|pdf)\b/],
+    ["'lecture'·'lec'", /\blec(ture)?\b/],
+    ["'note'·'chapter'·'ch'", /\b(note|chapter|ch)\s*\d*/],
+    ["대괄호 머리말 [..]", /^\s*\[/],
+    ["분:초 길이 표기", /\d{1,2}:\d{2}/],
+  ];
+  return checks.filter(([, pattern]) => pattern.test(lower)).map(([name]) => name);
+}

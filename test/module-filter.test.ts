@@ -32,3 +32,11 @@ describe("HY-ON이 아닌 학교", () => {
     await expect(fetcher.downloadPdf()).rejects.toThrow("HY-ON");
   });
 });
+
+describe("titleFeatures", async () => {
+  const { titleFeatures } = await import("../src/audit/local-mode.js");
+  it("제목 대신 특징 이름만 돌려준다", () => {
+    expect(titleFeatures("[1주차] 강의 동영상 (12:30)")).toEqual(["'동영상' 또는 '영상'", "'강의'", "대괄호 머리말 [..]", "분:초 길이 표기"]);
+    expect(titleFeatures("note09.pdf")).toEqual(["확장자 .pdf", "'note'·'chapter'·'ch'"]);
+  });
+});
