@@ -159,7 +159,7 @@ function registerLocalLearningTools(server: McpServer, learning: LocalLearningSe
 
   server.registerTool("get_learning_resource_page_image", {
     title: "강의자료 페이지 이미지 보기",
-    description: `강의자료 PDF의 지정 쪽 한 장을 원본 레이아웃 그대로 PNG 이미지로 보여줍니다. 로컬에 저장된 PDF에서 바로 그립니다. get_learning_resource_pages의 figurePages에 있는 쪽을 설명할 때는 사용자가 요청하지 않아도 기본으로 이 도구로 원본 쪽을 보여 줍니다. 그림을 직접 그리지 마세요. ${FIGURE_PLACEMENT_RULE}`,
+    description: `강의자료 PDF의 지정 쪽 한 장을 원본 레이아웃 그대로 PNG 이미지로 보여줍니다. 로컬에 저장된 PDF에서 바로 그립니다. get_learning_resource_pages의 figurePages에 있는 쪽을 설명할 때는 사용자가 요청하지 않아도 기본으로 이 도구로 원본 쪽을 보여 줍니다. figurePages에 없는 쪽도 사용자가 원본을 요청하면 언제든 보여 줍니다. 그림을 직접 그리지 마세요. ${FIGURE_PLACEMENT_RULE}`,
     inputSchema: z.object({
       courseId: IdSchema.describe("Canvas 과목 ID"),
       resourceLocator: ResourceLocatorSchema.describe("강의자료 목록에서 반환된 식별자"),

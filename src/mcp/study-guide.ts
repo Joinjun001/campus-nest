@@ -22,6 +22,7 @@ export const FIGURE_PLACEMENT_RULE
 
 export const FIGURE_RULE
   = "강의자료 내용을 설명할 때, 설명하는 부분이 figurePages에 있는 쪽(다이어그램·도표·사진·스캔본이 있는 쪽)이면 그 쪽의 원본 이미지를 get_learning_resource_page_image로 기본으로 함께 보여 주세요. 사용자가 그림을 따로 요청하지 않아도 됩니다. "
+  + "figurePages는 자동 판정이라 작은 그림(상자 두 개를 화살표로 이은 그림 등)을 놓칠 수 있습니다. figurePages에 없는 쪽이라도 사용자가 원본을 보여 달라고 하거나, 쪽 텍스트가 그림의 라벨처럼 끊겨 있어 글만으로 설명하기 어려우면 그 쪽의 원본도 보여 주세요. "
   + "그림을 직접 그리지 마세요(SVG, 시각화 도구, Mermaid, ASCII 그림 모두 포함). "
   + FIGURE_PLACEMENT_RULE
   + `한 답변에 최대 ${MAX_FIGURES_PER_ANSWER}장까지입니다. 그림 쪽이 더 많으면 지금 설명하는 내용에 가장 중요한 쪽부터 고르세요. `
