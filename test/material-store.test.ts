@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { renderPage } from "../src/materials/pdf.js";
+import { FIGURE_METHOD } from "../src/materials/figures.js";
 import { MaterialStore, MaterialStoreError, type ListingItem } from "../src/storage/store.js";
 
 const fixture = join(import.meta.dirname, "fixtures", "slides-3p.pdf");
@@ -82,7 +83,7 @@ describe("MaterialStore 저장", () => {
       "Set-Cookie": "secret",
     });
 
-    expect(entry).toMatchObject({ status: "cached", pageCount: 3, visualPageCount: 2, figurePageCount: 1, downloadedAt: "2026-11-29T05:00:00.000Z" });
+    expect(entry).toMatchObject({ status: "cached", pageCount: 3, visualPageCount: 2, figurePageCount: 2, downloadedAt: "2026-11-29T05:00:00.000Z" });
     const folder = join(dataDir, "course-12345", "course-resource-678");
     expect((await readdir(folder)).sort()).toEqual(["meta.json", "pages.json", "source.pdf"]);
 
@@ -105,9 +106,26 @@ describe("MaterialStore 저장", () => {
     await store.ensureFigureInfo("12345", "course-resource:678");
 
     const range = await store.readPages("12345", "course-resource:678", 1, 3);
-    expect(range.pages.map((page) => page.figure)).toEqual([false, true, false]);
+    // 3쪽은 글자 없이 회색 면만 있는 쪽(스캔본 흉내)이라 잉크 면적으로 그림 쪽이 된다.
+    expect(range.pages.map((page) => page.figure)).toEqual([false, true, true]);
     const entry = (await store.listMaterials("12345")).materials.find((material) => material.resourceLocator === "course-resource:678");
-    expect(entry?.figurePageCount).toBe(1);
+    expect(entry?.figurePageCount).toBe(2);
+  });
+
+  it("예전 방식으로 판정한 자료는 읽을 때 지금 방식으로 다시 판정한다", async () => {
+    await store.saveDownloaded("12345", item(), await readFile(fixture));
+    const pagesPath = join(dataDir, "course-12345", "course-resource-678", "pages.json");
+    const saved = JSON.parse(await readFile(pagesPath, "utf8")) as { pages: Record<string, unknown>[]; figureMethod?: string };
+    for (const page of saved.pages) page["figure"] = true;
+    delete saved.figureMethod;
+    await writeFile(pagesPath, JSON.stringify(saved));
+
+    await store.ensureFigureInfo("12345", "course-resource:678");
+
+    const range = await store.readPages("12345", "course-resource:678", 1, 3);
+    expect(range.pages.map((page) => page.figure)).toEqual([false, true, true]);
+    const again = JSON.parse(await readFile(pagesPath, "utf8")) as { figureMethod?: string };
+    expect(again.figureMethod).toBe(FIGURE_METHOD);
   });
 
   it("PDF가 아닌 파일은 저장하지 않는다", async () => {

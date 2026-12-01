@@ -67,6 +67,8 @@ export const PagesFileSchema = z.object({
   pageCount: z.number().int().positive(),
   extractor: z.object({ tool: z.enum(["pdfjs", "pdftotext"]), layout: z.boolean() }),
   pages: z.array(PageSchema),
+  /** 그림 쪽(figure)을 판정한 방식. 현재 방식(FIGURE_METHOD)과 다르면 처음 읽을 때 다시 판정한다. */
+  figureMethod: z.string().optional(),
 });
 export type PagesFile = z.infer<typeof PagesFileSchema>;
 

@@ -5,7 +5,14 @@ import { pathToFileURL } from "node:url";
 
 import type * as PdfJsModule from "pdfjs-dist/legacy/build/pdf.mjs";
 
-import type { Box, PageGraphics } from "./figures.js";
+import type { Box, InkPage, PageGraphics } from "./figures.js";
+
+/** 그림 판정용으로 쪽을 그리는 해상도. 낮을수록 빠르다(A4 한 쪽 약 400x580px). */
+export const INK_DPI = 50;
+/** 이 밝기(0~255)보다 어두운 픽셀을 잉크로 본다. 연한 배경색(강조 상자, 코드 블록 바탕)은 잉크가 아니다. */
+export const INK_LUMA = 200;
+/** 글자 위치를 지울 때 사방으로 더 지우는 픽셀 수(글자 가장자리 번짐) */
+const TEXT_PAD_PX = 1;
 
 /**
  * pdf.js(pdfjs-dist)로 PDF를 다루는 기본 엔진.
@@ -186,6 +193,64 @@ export async function pdfjsPageGraphics(pdfPath: string): Promise<PageGraphics[]
     }
     return result;
   });
+}
+
+/**
+ * 쪽마다 "글자를 지우고 남은 잉크" 지도를 만든다. 그림 쪽 판정(figures.ts)에 쓴다.
+ *
+ * 1. 쪽을 낮은 해상도(INK_DPI)로 흰 바탕에 그린다.
+ * 2. pdf.js가 알려 주는 글자 위치(텍스트 항목의 사각형)를 지운다.
+ * 3. 남은 픽셀 중 어두운 것(밝기 INK_LUMA 미만)을 잉크로 본다.
+ * 벡터 도형이든 이미지든 화면에 그려진 결과로 보므로, PDF가 그림을 어떻게 그렸는지와 상관없이 같은 기준을 쓴다.
+ */
+export async function pdfjsInkPages(pdfPath: string, dpi = INK_DPI): Promise<InkPage[]> {
+  return withDocument(pdfPath, async (document) => {
+    const result: InkPage[] = [];
+    const factory = document.canvasFactory as NodeCanvasFactory;
+    for (let number = 1; number <= document.numPages; number += 1) {
+      const page = await document.getPage(number);
+      const viewport = page.getViewport({ scale: dpi / 72 });
+      const width = Math.ceil(viewport.width);
+      const height = Math.ceil(viewport.height);
+      const { canvas, context } = factory.create(width, height);
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, width, height);
+      await page.render({ canvasContext: context, canvas: canvas as unknown as HTMLCanvasElement, viewport }).promise;
+      const pixels = context.getImageData(0, 0, width, height).data;
+
+      const text = new Uint8Array(width * height);
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        if (!("str" in item) || item.str.trim() === "") continue;
+        const [, , , , e, f] = item.transform as number[];
+        const size = Math.max(item.height, 1);
+        const [x0, y0] = toViewport(viewport.transform, e!, f! - size * 0.3);
+        const [x1, y1] = toViewport(viewport.transform, e! + item.width, f! + size);
+        const left = Math.max(0, Math.floor(Math.min(x0, x1)) - TEXT_PAD_PX);
+        const right = Math.min(width - 1, Math.ceil(Math.max(x0, x1)) + TEXT_PAD_PX);
+        const top = Math.max(0, Math.floor(Math.min(y0, y1)) - TEXT_PAD_PX);
+        const bottom = Math.min(height - 1, Math.ceil(Math.max(y0, y1)) + TEXT_PAD_PX);
+        for (let y = top; y <= bottom; y += 1) text.fill(1, y * width + left, y * width + right + 1);
+      }
+
+      const ink = new Uint8Array(width * height);
+      for (let index = 0; index < ink.length; index += 1) {
+        if (text[index]) continue;
+        const offset = index * 4;
+        const luma = 0.299 * pixels[offset]! + 0.587 * pixels[offset + 1]! + 0.114 * pixels[offset + 2]!;
+        if (luma < INK_LUMA) ink[index] = 1;
+      }
+      result.push({ width, height, ink });
+      page.cleanup();
+    }
+    return result;
+  });
+}
+
+/** PDF 좌표를 화면(캔버스) 좌표로 바꾼다. viewport.transform은 [a, b, c, d, e, f] 행렬이다. */
+function toViewport(transform: number[], x: number, y: number): [number, number] {
+  const [a, b, c, d, e, f] = transform as [number, number, number, number, number, number];
+  return [a * x + c * y + e, b * x + d * y + f];
 }
 
 export async function pdfjsRender(pdfPath: string, pageNumber: number, dpi: number): Promise<Buffer> {

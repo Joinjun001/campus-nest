@@ -1,6 +1,6 @@
 import type { PageKind, PageText } from "../storage/schemas.js";
 import { detectFigurePages } from "./figures.js";
-import { pdfjsPageCount, pdfjsPageGraphics, pdfjsPageTexts, pdfjsRender } from "./pdfjs.js";
+import { pdfjsInkPages, pdfjsPageCount, pdfjsPageGraphics, pdfjsPageTexts, pdfjsRender } from "./pdfjs.js";
 import { popplerPageCount, popplerPageTexts, popplerRender } from "./poppler.js";
 
 /** 공백을 뺀 글자 수가 이 값 미만이면 그림 위주 페이지로 본다. 근거는 docs/STORAGE.md "그림 위주 페이지 판정". */
@@ -44,7 +44,7 @@ function toPage(page: number, raw: string): PageText {
  */
 export async function detectFigures(pdfPath: string): Promise<boolean[] | null> {
   try {
-    return detectFigurePages(await pdfjsPageGraphics(pdfPath));
+    return detectFigurePages(await pdfjsPageGraphics(pdfPath), await pdfjsInkPages(pdfPath));
   } catch (error) {
     process.stderr.write(`[campus-nest] 그림 쪽 판정 실패: ${error instanceof Error ? error.message : String(error)}\n`);
     return null;

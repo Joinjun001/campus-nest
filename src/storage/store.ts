@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { access, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { FIGURE_METHOD } from "../materials/figures.js";
 import { defaultPdfEngine, detectFigures, extractPages } from "../materials/pdf.js";
 import { searchPages, type SearchHit, type SearchablePages } from "../materials/search.js";
 import { checkFreshness, freshnessKey } from "./freshness.js";
@@ -174,6 +175,7 @@ export class MaterialStore {
       pageCount: pages.length,
       extractor: { tool: engine === "poppler" ? "pdftotext" : "pdfjs", layout: false },
       pages,
+      ...(pages.every((page) => page.figure !== undefined) ? { figureMethod: FIGURE_METHOD } : {}),
     };
     await writeJsonAtomic(join(dir, "pages.json"), PagesFileSchema.parse(pagesFile));
 
@@ -245,17 +247,20 @@ export class MaterialStore {
   }
 
   /**
-   * 그림 쪽 판정(figure)이 생기기 전에 받은 자료면, 받아 둔 PDF로 판정해 pages.json과 목록에 채운다.
-   * 이미 채워져 있거나 판정에 실패하면 아무것도 바꾸지 않는다. LMS에는 다시 가지 않는다.
+   * 그림 쪽 판정(figure)이 없거나 예전 방식(figureMethod가 FIGURE_METHOD와 다름)으로 판정한 자료면, 받아 둔 PDF로 다시 판정해
+   * pages.json과 목록에 채운다. 판정에 실패하면 아무것도 바꾸지 않는다. LMS에는 다시 가지 않는다.
    */
   async ensureFigureInfo(courseId: string, locator: string): Promise<void> {
     const file = await this.readPagesFile(courseId, locator);
-    if (!file || file.pages.every((page) => page.figure !== undefined)) return;
+    if (!file || (file.figureMethod === FIGURE_METHOD && file.pages.every((page) => page.figure !== undefined))) return;
     if (!(await this.pdfExists(courseId, locator))) return;
     const figures = await detectFigures(join(materialDir(this.dataDir, courseId, locator), "source.pdf"));
     if (!figures || figures.length !== file.pages.length) return;
     const pages = file.pages.map((page, index) => ({ ...page, figure: figures[index] === true }));
-    await writeJsonAtomic(join(materialDir(this.dataDir, courseId, locator), "pages.json"), PagesFileSchema.parse({ ...file, pages }));
+    await writeJsonAtomic(
+      join(materialDir(this.dataDir, courseId, locator), "pages.json"),
+      PagesFileSchema.parse({ ...file, pages, figureMethod: FIGURE_METHOD }),
+    );
     const existing = (await this.listMaterials(courseId)).materials.find((entry) => entry.resourceLocator === locator);
     if (existing) await this.upsertEntry(courseId, { ...existing, figurePageCount: figurePageCount(pages) });
   }

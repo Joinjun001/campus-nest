@@ -1,0 +1,73 @@
+<!doctype html><meta charset=utf-8><style>@page{size:A4;margin:0}body{margin:0;font-family:sans-serif}
+.page{width:210mm;height:297mm;box-sizing:border-box;padding:12mm 20mm;page-break-after:always;position:relative}
+.slide{border:1px solid #888;height:125mm;margin-bottom:10mm;padding:5mm 7mm;box-sizing:border-box;position:relative;overflow:hidden;font-size:11pt}
+.slide h2{font-size:15pt;margin:0 0 3mm}.slide h2.ul{border-bottom:2px solid #333;padding-bottom:1mm}
+.no{position:absolute;right:4mm;bottom:2mm;font-size:8pt;color:#666}.big{font-size:24pt;text-align:center;margin-top:30mm}.c{text-align:center}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #444;padding:2mm;font-size:10pt}
+.emph{border:1.5px solid #c33;background:#fdecea;padding:3mm;margin:3mm 0}pre{border:1px solid #999;background:#f4f4f4;padding:3mm;font-size:9pt}
+.photo{width:120mm;height:55mm;background:linear-gradient(135deg,#2a6,#36c 40%,#fc3 70%,#a33)}
+.hdr{position:absolute;top:4mm;left:20mm;right:20mm;font-size:8pt;color:#555;border-bottom:0.5px solid #aaa}</style>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h1 class="big">Lecture note #9</h1><p class="c">GRASP 패턴으로 유스케이스 실현하기</p><span class="no">1</span></div>
+<div class="slide"><h2>유스케이스 실현</h2><ul><li>시스템 연산마다 계약의 사후조건을 만족시키는 설계</li><li>SSD에서 시스템 이벤트를 뽑고 계약을 작성한다</li><li>상호작용 다이어그램으로 객체의 책임을 배정한다</li><li>Controller, Creator, Information Expert를 적용</li><li>Model-View Separation: 도메인 객체는 UI를 직접 알지 않는다</li></ul><span class="no">2</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>가시성 (Visibility)</h2><ul><li>Attribute visibility: B is an attribute of A</li><li>Parameter visibility: B is a parameter of a method of A</li><li>Local visibility: B is a local object in a method of A</li><li>Global visibility: B is in some way globally visible</li></ul><p>메시지를 보내려면 송신 객체가 수신 객체를 볼 수 있어야 한다.</p><span class="no">3</span></div>
+<div class="slide"><h2>GRASP 요약</h2><table><tr><th>패턴</th><th>문제</th><th>해법</th></tr><tr><td>Expert</td><td>책임 배정</td><td>정보를 가진 클래스</td></tr><tr><td>Creator</td><td>생성 책임</td><td>포함·기록하는 클래스</td></tr><tr><td>Controller</td><td>시스템 이벤트</td><td>파사드 또는 유스케이스 핸들러</td></tr></table><span class="no">4</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>Model-View Separation</h2><p>도메인 클래스는 GUI 클래스를 직접 보지 않는다.</p><div class="emph">목적: 도메인 객체 재사용 증가, 인터페이스 변경의 영향 감소</div><ul><li>데이터와 기능은 도메인 클래스에 둔다</li><li>화면 표시는 상호작용 다이어그램에서 다루지 않는다</li></ul><span class="no">5</span></div>
+<div class="slide"><h2 class="ul">Pure Fabrication</h2><ul><li>도메인 개념이 아닌 편의 클래스를 만든다</li><li>예: PersistentStorage</li><li>High Cohesion, Low Coupling을 지키기 위함</li><li>과도하게 쓰면 객체가 기능 단위로 쪼개진다</li></ul><span class="no">6</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>Design Class Diagram</h2><svg width="560" height="210" viewBox="0 0 560 210">
+ <g fill="none" stroke="#000" stroke-width="1"><rect x="10" y="20" width="140" height="80"/><line x1="10" y1="42" x2="150" y2="42"/><line x1="10" y1="70" x2="150" y2="70"/>
+ <rect x="210" y="20" width="140" height="80"/><line x1="210" y1="42" x2="350" y2="42"/><line x1="210" y1="70" x2="350" y2="70"/>
+ <rect x="410" y="20" width="140" height="80"/><line x1="410" y1="42" x2="550" y2="42"/><line x1="410" y1="70" x2="550" y2="70"/>
+ <rect x="210" y="130" width="140" height="70"/><line x1="210" y1="152" x2="350" y2="152"/>
+ <line x1="150" y1="60" x2="210" y2="60"/><line x1="350" y1="60" x2="410" y2="60"/><line x1="280" y1="100" x2="280" y2="130"/>
+ <polygon points="410,60 400,55 400,65" fill="#000"/></g>
+ <g font-size="11"><text x="50" y="36">Register</text><text x="16" y="60">-id: int</text><text x="16" y="86">+enterItem()</text>
+ <text x="260" y="36">Sale</text><text x="216" y="60">-isComplete</text><text x="216" y="86">+makeLineItem()</text>
+ <text x="440" y="36">SalesLineItem</text><text x="416" y="60">-quantity</text><text x="416" y="86">+getSubtotal()</text>
+ <text x="240" y="146">ProductCatalog</text><text x="216" y="174">+getProductDesc()</text><text x="160" y="54">1</text><text x="380" y="54">1..*</text></g></svg><span class="no">7</span></div>
+<div class="slide"><h2>유스케이스 실현</h2><ul><li>시스템 연산마다 계약의 사후조건을 만족시키는 설계</li><li>SSD에서 시스템 이벤트를 뽑고 계약을 작성한다</li><li>상호작용 다이어그램으로 객체의 책임을 배정한다</li><li>Controller, Creator, Information Expert를 적용</li><li>Model-View Separation: 도메인 객체는 UI를 직접 알지 않는다</li></ul><span class="no">8</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>enterItem 시퀀스</h2><svg width="560" height="220" viewBox="0 0 560 220"><g fill="none" stroke="#000" stroke-width="1">
+ <rect x="20" y="10" width="100" height="26"/><rect x="230" y="10" width="100" height="26"/><rect x="430" y="10" width="110" height="26"/>
+ <line x1="70" y1="36" x2="70" y2="210" stroke-dasharray="4 3"/><line x1="280" y1="36" x2="280" y2="210" stroke-dasharray="4 3"/><line x1="485" y1="36" x2="485" y2="210" stroke-dasharray="4 3"/>
+ <line x1="70" y1="70" x2="280" y2="70"/><line x1="280" y1="110" x2="485" y2="110"/><line x1="485" y1="150" x2="280" y2="150" stroke-dasharray="4 3"/><line x1="70" y1="190" x2="280" y2="190"/>
+ <rect x="275" y="70" width="10" height="120"/></g><g font-size="11"><text x="40" y="27">:Register</text><text x="255" y="27">:Catalog</text><text x="455" y="27">:Sale</text>
+ <text x="110" y="64">desc = getProductDesc(id)</text><text x="300" y="104">makeLineItem(desc, qty)</text><text x="320" y="144">sli</text><text x="110" y="184">enterItem(id, qty)</text></g></svg><span class="no">9</span></div>
+<div class="slide"><h2>가시성 (Visibility)</h2><ul><li>Attribute visibility: B is an attribute of A</li><li>Parameter visibility: B is a parameter of a method of A</li><li>Local visibility: B is a local object in a method of A</li><li>Global visibility: B is in some way globally visible</li></ul><p>메시지를 보내려면 송신 객체가 수신 객체를 볼 수 있어야 한다.</p><span class="no">10</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2 class="ul">Pure Fabrication</h2><ul><li>도메인 개념이 아닌 편의 클래스를 만든다</li><li>예: PersistentStorage</li><li>High Cohesion, Low Coupling을 지키기 위함</li><li>과도하게 쓰면 객체가 기능 단위로 쪼개진다</li></ul><span class="no">11</span></div>
+<div class="slide"><h2>유스케이스 실현</h2><ul><li>시스템 연산마다 계약의 사후조건을 만족시키는 설계</li><li>SSD에서 시스템 이벤트를 뽑고 계약을 작성한다</li><li>상호작용 다이어그램으로 객체의 책임을 배정한다</li><li>Controller, Creator, Information Expert를 적용</li><li>Model-View Separation: 도메인 객체는 UI를 직접 알지 않는다</li></ul><span class="no">12</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>유스케이스 &lt;&lt;include&gt;&gt;</h2><svg width="560" height="200" viewBox="0 0 560 200"><g fill="none" stroke="#000"><circle cx="40" cy="60" r="12"/><line x1="40" y1="72" x2="40" y2="110"/><line x1="20" y1="85" x2="60" y2="85"/><line x1="40" y1="110" x2="25" y2="140"/><line x1="40" y1="110" x2="55" y2="140"/>
+ <ellipse cx="230" cy="60" rx="80" ry="28"/><ellipse cx="430" cy="60" rx="80" ry="28"/><ellipse cx="430" cy="150" rx="80" ry="28"/><line x1="60" y1="80" x2="150" y2="62"/><line x1="310" y1="60" x2="350" y2="60" stroke-dasharray="4 3"/><line x1="300" y1="75" x2="355" y2="140" stroke-dasharray="4 3"/></g>
+ <g font-size="11"><text x="10" y="165">Cashier</text><text x="195" y="64">Process Sale</text><text x="390" y="64">Handle Payment</text><text x="400" y="154">Apply Discount</text><text x="300" y="50">&lt;&lt;include&gt;&gt;</text></g></svg><span class="no">13</span></div>
+<div class="slide"><h2>상태 다이어그램</h2><svg width="560" height="200" viewBox="0 0 560 200"><g fill="none" stroke="#000"><circle cx="30" cy="100" r="8" fill="#000"/><rect x="80" y="75" width="120" height="50" rx="14"/><rect x="280" y="75" width="120" height="50" rx="14"/><rect x="280" y="150" width="120" height="40" rx="14"/>
+ <line x1="38" y1="100" x2="80" y2="100"/><line x1="200" y1="100" x2="280" y2="100"/><line x1="340" y1="125" x2="340" y2="150"/><path d="M 140 75 C 140 30, 340 30, 340 75"/></g>
+ <g font-size="11"><text x="110" y="104">Idle</text><text x="300" y="104">Active</text><text x="300" y="174">Done</text><text x="210" y="94">off hook</text><text x="220" y="40">on hook</text></g></svg><span class="no">14</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>Sale.getTotal()</h2><pre>public Money getTotal() {
+  Money total = new Money();
+  for (SalesLineItem sli : lineItems)
+    total.add(sli.getSubtotal());
+  return total;
+}</pre><ul><li>Expert: Sale이 라인아이템을 안다</li></ul><span class="no">15</span></div>
+<div class="slide"><h2>Model-View Separation</h2><p>도메인 클래스는 GUI 클래스를 직접 보지 않는다.</p><div class="emph">목적: 도메인 객체 재사용 증가, 인터페이스 변경의 영향 감소</div><ul><li>데이터와 기능은 도메인 클래스에 둔다</li><li>화면 표시는 상호작용 다이어그램에서 다루지 않는다</li></ul><span class="no">16</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>실습 화면</h2><div class="photo"></div><p>Eclipse에서 작성한 Register 클래스</p><span class="no">17</span></div>
+<div class="slide"><h2>유스케이스 실현</h2><ul><li>시스템 연산마다 계약의 사후조건을 만족시키는 설계</li><li>SSD에서 시스템 이벤트를 뽑고 계약을 작성한다</li><li>상호작용 다이어그램으로 객체의 책임을 배정한다</li><li>Controller, Creator, Information Expert를 적용</li><li>Model-View Separation: 도메인 객체는 UI를 직접 알지 않는다</li></ul><span class="no">18</span></div>
+</div>
+<div class="page"><div class="hdr">Software Design - Lecture note</div>
+<div class="slide"><h2>가시성 (Visibility)</h2><ul><li>Attribute visibility: B is an attribute of A</li><li>Parameter visibility: B is a parameter of a method of A</li><li>Local visibility: B is a local object in a method of A</li><li>Global visibility: B is in some way globally visible</li></ul><p>메시지를 보내려면 송신 객체가 수신 객체를 볼 수 있어야 한다.</p><span class="no">19</span></div>
+<div class="slide"><h2>Indirection</h2><p>두 객체 사이에 중간 객체를 둬서 결합도를 낮춘다.</p><svg width="400" height="70" viewBox="0 0 400 70"><g fill="none" stroke="#000"><rect x="10" y="15" width="110" height="40"/><rect x="270" y="15" width="110" height="40"/><line x1="120" y1="35" x2="270" y2="35"/></g><g font-size="11"><text x="30" y="40">Sale</text><text x="285" y="40">TaxAdapter</text></g></svg><span class="no">20</span></div>
+</div>
