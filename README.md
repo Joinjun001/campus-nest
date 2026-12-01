@@ -86,7 +86,7 @@ Windows (PowerShell):
 irm https://raw.githubusercontent.com/Joinjun001/campus-nest/main/install.ps1 | iex
 ```
 
-내 컴퓨터에 맞는 최신 설치 파일을 받아 Claude Desktop 설치 창을 엽니다. **Install**을 누르고 **Canvas 액세스 토큰**을 입력하면 끝입니다. Canvas 주소는 HY-ON이 기본값이라 그대로 두면 됩니다. 업데이트할 때도 같은 명령어를 다시 실행하세요.
+내 컴퓨터에 맞는 최신 설치 파일을 받아 Claude Desktop 설치 창을 엽니다. **Install**을 누르고 **Canvas 액세스 토큰**을 입력하면 끝입니다. 토큰 만드는 법은 [아래](#canvas-토큰-만들기)에 그림으로 있습니다. Canvas 주소는 HY-ON이 기본값이라 그대로 두면 됩니다. 업데이트할 때도 같은 명령어를 다시 실행하세요.
 
 **직접 내려받아 설치하기**
 
@@ -98,6 +98,24 @@ irm https://raw.githubusercontent.com/Joinjun001/campus-nest/main/install.ps1 | 
 | Mac (Intel) | [`campus-nest-darwin-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-darwin-x64.mcpb) |
 | Windows (x64) | [`campus-nest-win32-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-win32-x64.mcpb) |
 | Linux (x64) | [`campus-nest-linux-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-linux-x64.mcpb) |
+
+### Canvas 토큰 만들기
+
+설치 창에서 **Canvas 액세스 토큰**을 넣어야 합니다. 처음 한 번만 만들면 됩니다. (HY-ON 화면 기준, [따로 보기](./docs/TOKEN.md))
+
+**1.** HY-ON 왼쪽 메뉴에서 **① 계정 → ② 설정**
+
+<img src="./docs/images/token-step1.png" alt="계정 메뉴에서 설정 누르기" width="640">
+
+**2.** 설정 화면 아래쪽 **③ + 새 액세스 토큰**
+
+<img src="./docs/images/token-step2.png" alt="새 액세스 토큰 버튼" width="640">
+
+**3.** **④ 목적**에 `campus-nest` 입력 → **⑤ 토큰 생성**
+
+<img src="./docs/images/token-step3.png" alt="토큰 생성 창" width="640">
+
+**4.** 나온 긴 문자열을 바로 복사해 설치 창의 "Canvas 액세스 토큰" 칸에 붙여 넣으세요. 창을 닫으면 다시 볼 수 없습니다.
 
 설치하면 새 대화에서 "내 과목 목록 보여줘"라고 물어보세요.
 
