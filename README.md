@@ -204,4 +204,4 @@ Canvas 연동 MCP는 [vishalsachdev/canvas-mcp](https://github.com/vishalsachdev
 
 [MIT](./LICENSE) © 2026 Injun Jo ([Joinjun001](https://github.com/Joinjun001))
 
-자유롭게 쓰고, 고치고, 다른 학교용으로 바꿔 배포해도 됩니다. 저작권·라이선스 문구만 남겨 주세요. 설치 파일에 함께 들어가는 의존성은 MIT·Apache-2.0·ISC 라이선스이며, 각 라이선스 원문은 설치 파일 안의 `node_modules`에 그대로 들어 있습니다.
+자유롭게 쓰고, 고치고, 다른 학교용으로 바꿔 배포해도 됩니다. 저작권·라이선스 문구만 남겨 주세요. 설치 파일에 함께 들어가는 의존성은 MIT·Apache-2.0·ISC 라이선스이며, 각 라이선스 원문은 설치 파일 안의 `node_modules`에 그대로 들어 있습니다. 그림 쪽 판정은 LlamaIndex LiteParse(Apache-2.0)의 방식을 옮겨 왔습니다. 자세한 내용은 [제3자 고지](./THIRD_PARTY_NOTICES.md)를 보세요.

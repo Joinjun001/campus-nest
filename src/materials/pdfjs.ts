@@ -161,7 +161,17 @@ export async function pdfjsPageGraphics(pdfPath: string): Promise<PageGraphics[]
       const page = await document.getPage(number);
       const [vx0, vy0, vx1, vy1] = page.view as [number, number, number, number];
       const list = await page.getOperatorList();
-      const graphics: PageGraphics = { width: Math.abs(vx1 - vx0), height: Math.abs(vy1 - vy0), shapes: [], images: [] };
+      const graphics: PageGraphics = { width: Math.abs(vx1 - vx0), height: Math.abs(vy1 - vy0), shapes: [], images: [], texts: [] };
+      // 글자 위치: 기준선(f)에서 아래로 0.2배, 위로 0.8배 높이를 글자 상자로 본다. 도형과 같은 쪽 좌표(왼쪽 아래 원점)다.
+      const content = await page.getTextContent();
+      for (const item of content.items) {
+        if (!("str" in item) || item.str.trim() === "") continue;
+        const [, , , , e, f] = item.transform as number[];
+        const size = Math.max(item.height, 1);
+        const x = e! - Math.min(vx0, vx1);
+        const y = f! - Math.min(vy0, vy1);
+        graphics.texts.push({ x0: x, y0: y - size * 0.2, x1: x + item.width, y1: y + size * 0.8 });
+      }
       const stack: Matrix[] = [];
       let ctm: Matrix = [1, 0, 0, 1, -Math.min(vx0, vx1), -Math.min(vy0, vy1)];
       list.fnArray.forEach((fn, index) => {
