@@ -51,6 +51,19 @@ export function kindDistribution(kinds: readonly PageKind[]): Record<PageKind, n
   return result;
 }
 
+/**
+ * 그림 쪽 판정(figure)과 글자 수 판정(kind)을 함께 센다. 값은 개수만 남긴다.
+ * textFigure는 글자가 많아 kind가 text인데 도형·이미지로 그림 쪽이 된 쪽 수다(예전 방식이 놓치던 쪽).
+ */
+export function figureDistribution(pages: readonly { kind: PageKind; figure?: boolean | undefined }[]): Record<string, number> {
+  return {
+    figure: pages.filter((page) => page.figure === true).length,
+    textFigure: pages.filter((page) => page.figure === true && page.kind === "text").length,
+    visualWithoutFigure: pages.filter((page) => page.figure === false && page.kind !== "text").length,
+    unknown: pages.filter((page) => page.figure === undefined).length,
+  };
+}
+
 /** 크기는 정확한 값 대신 구간으로만 남긴다. */
 export function sizeBucket(bytes: number): string {
   const mb = bytes / (1024 * 1024);

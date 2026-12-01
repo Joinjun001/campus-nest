@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -82,7 +82,7 @@ describe("MaterialStore 저장", () => {
       "Set-Cookie": "secret",
     });
 
-    expect(entry).toMatchObject({ status: "cached", pageCount: 3, visualPageCount: 2, downloadedAt: "2026-11-29T05:00:00.000Z" });
+    expect(entry).toMatchObject({ status: "cached", pageCount: 3, visualPageCount: 2, figurePageCount: 1, downloadedAt: "2026-11-29T05:00:00.000Z" });
     const folder = join(dataDir, "course-12345", "course-resource-678");
     expect((await readdir(folder)).sort()).toEqual(["meta.json", "pages.json", "source.pdf"]);
 
@@ -93,6 +93,21 @@ describe("MaterialStore 저장", () => {
       listing: { resource_id: 678, title: "note05" },
       pdfHeaders: { "last-modified": "Mon, 01 Dec 2026 00:00:00 GMT" },
     });
+  });
+
+  it("그림 판정 없이 받아 둔 예전 자료는 읽을 때 받아 둔 PDF로 판정을 채운다", async () => {
+    await store.saveDownloaded("12345", item(), await readFile(fixture));
+    const pagesPath = join(dataDir, "course-12345", "course-resource-678", "pages.json");
+    const saved = JSON.parse(await readFile(pagesPath, "utf8")) as { pages: Record<string, unknown>[] };
+    for (const page of saved.pages) delete page["figure"];
+    await writeFile(pagesPath, JSON.stringify(saved));
+
+    await store.ensureFigureInfo("12345", "course-resource:678");
+
+    const range = await store.readPages("12345", "course-resource:678", 1, 3);
+    expect(range.pages.map((page) => page.figure)).toEqual([false, true, false]);
+    const entry = (await store.listMaterials("12345")).materials.find((material) => material.resourceLocator === "course-resource:678");
+    expect(entry?.figurePageCount).toBe(1);
   });
 
   it("PDF가 아닌 파일은 저장하지 않는다", async () => {

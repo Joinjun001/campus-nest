@@ -99,6 +99,14 @@ irm https://raw.githubusercontent.com/Joinjun001/campus-nest/main/install.ps1 | 
 | Windows (x64) | [`campus-nest-win32-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-win32-x64.mcpb) |
 | Linux (x64) | [`campus-nest-linux-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-linux-x64.mcpb) |
 
+**공부 스킬 추가하기 (선택)**
+
+Campus Nest만 설치해도 강의자료를 읽고 그림 쪽은 원본 이미지를 넣어 설명합니다. 다른 공부 방식 스킬과 함께 쓸 때도 이 방식을 확실히 지키게 하려면 공부 스킬을 추가하세요.
+
+1. [`campus-nest-study-skill.zip`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-study-skill.zip)을 내려받습니다(압축은 풀지 않습니다).
+2. Claude에서 **Customize → Skills → + → Create skill → Upload a skill**을 차례로 누르고 받은 zip을 올립니다.
+3. 스킬 목록에서 `campus-nest-study`가 켜져 있는지 확인합니다. 스킬을 쓰려면 설정의 Capabilities에서 코드 실행·파일 만들기 기능이 켜져 있어야 합니다.
+
 ### Canvas 토큰 만들기
 
 설치 창에서 **Canvas 액세스 토큰**을 넣어야 합니다. 처음 한 번만 만들면 됩니다. (HY-ON 화면 기준, [따로 보기](./docs/TOKEN.md))
@@ -165,6 +173,8 @@ npm run build
 
 - [x] 로컬 stdio MCP 서버, 과목별 로컬 저장 구조
 - [x] 쪽별 텍스트 추출, 그림 위주 쪽 구분, 검색, 페이지 이미지
+- [x] 도형·이미지로 그림 쪽 판정, 그림 쪽은 기본으로 원본 이미지를 넣어 설명
+- [ ] 실제 강의자료로 그림 쪽 판정 기준 확인
 - [x] HY-ON 강의자료 목록 조회와 PDF 받기 실제 확인
 - [x] 실제 HY-ON 자료로 받기·쪽별 추출·페이지 이미지 확인 (3과목)
 - [x] 자료가 바뀌었는지 판단하는 캐시 갱신 기준 (강의자료실)

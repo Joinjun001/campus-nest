@@ -271,12 +271,17 @@ describe("로컬 모드 MCP 도구", () => {
     const imageText = (image.content as { type: string; text?: string }[]).find((item) => item.type === "text")?.text ?? "";
     expect(imageText).toContain("이미 보입니다");
     const pagesTool = (await client.listTools()).tools.find((tool) => tool.name === "get_learning_resource_pages");
-    expect(pagesTool?.description).toContain("get_learning_resource_page_image로 원본 쪽을 그대로");
+    expect(pagesTool?.description).toContain("figurePages");
+    expect(pagesTool?.description).toContain("기본으로 원본 쪽 이미지를 함께 보여");
+    // 과목 내용을 물으면 자료를 먼저 읽고, 그림 쪽은 기본으로 원본 이미지를 넣는 흐름을 서버 안내문에 둔다.
+    expect(client.getInstructions()).toContain("기억으로 답하지 말고");
+    expect(client.getInstructions()).toContain("사용자가 그림을 따로 요청하지 않아도");
     const visual = await client.callTool({
       name: "get_learning_resource_pages",
       arguments: { courseId: "12345", resourceLocator: "course-resource:678", fromPage: 2, toPage: 2 },
     });
-    expect((visual.structuredContent as { note?: string }).note).toContain("직접 그리지 말고 원본 쪽 이미지");
+    expect(visual.structuredContent).toMatchObject({ figurePages: [2] });
+    expect((visual.structuredContent as { note?: string }).note).toContain("원본 쪽을 보여 주세요");
 
     const prompts = (await client.listPrompts()).prompts.map((prompt) => prompt.name);
     expect(prompts).toContain("study_material");

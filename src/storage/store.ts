@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { access, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { defaultPdfEngine, extractPages } from "../materials/pdf.js";
+import { defaultPdfEngine, detectFigures, extractPages } from "../materials/pdf.js";
 import { searchPages, type SearchHit, type SearchablePages } from "../materials/search.js";
 import { checkFreshness, freshnessKey } from "./freshness.js";
 import {
@@ -129,6 +129,7 @@ export class MaterialStore {
           status,
           pageCount: old?.pageCount ?? null,
           visualPageCount: old?.visualPageCount ?? null,
+          figurePageCount: old?.figurePageCount ?? null,
           downloadedAt: old?.downloadedAt ?? null,
         });
       }
@@ -203,6 +204,7 @@ export class MaterialStore {
       status: "cached",
       pageCount: pages.length,
       visualPageCount: pages.filter((page) => page.kind !== "text").length,
+      figurePageCount: figurePageCount(pages),
       downloadedAt: at,
     };
     await this.upsertEntry(courseId, entry);
@@ -225,6 +227,7 @@ export class MaterialStore {
       status: meta ? existing?.status ?? "cached" : "error",
       pageCount: existing?.pageCount ?? null,
       visualPageCount: existing?.visualPageCount ?? null,
+      figurePageCount: existing?.figurePageCount ?? null,
       downloadedAt: existing?.downloadedAt ?? null,
     });
   }
@@ -239,6 +242,22 @@ export class MaterialStore {
 
   async isCached(courseId: string, locator: string): Promise<boolean> {
     return (await this.readPagesFile(courseId, locator)) !== null && (await this.pdfExists(courseId, locator));
+  }
+
+  /**
+   * 그림 쪽 판정(figure)이 생기기 전에 받은 자료면, 받아 둔 PDF로 판정해 pages.json과 목록에 채운다.
+   * 이미 채워져 있거나 판정에 실패하면 아무것도 바꾸지 않는다. LMS에는 다시 가지 않는다.
+   */
+  async ensureFigureInfo(courseId: string, locator: string): Promise<void> {
+    const file = await this.readPagesFile(courseId, locator);
+    if (!file || file.pages.every((page) => page.figure !== undefined)) return;
+    if (!(await this.pdfExists(courseId, locator))) return;
+    const figures = await detectFigures(join(materialDir(this.dataDir, courseId, locator), "source.pdf"));
+    if (!figures || figures.length !== file.pages.length) return;
+    const pages = file.pages.map((page, index) => ({ ...page, figure: figures[index] === true }));
+    await writeJsonAtomic(join(materialDir(this.dataDir, courseId, locator), "pages.json"), PagesFileSchema.parse({ ...file, pages }));
+    const existing = (await this.listMaterials(courseId)).materials.find((entry) => entry.resourceLocator === locator);
+    if (existing) await this.upsertEntry(courseId, { ...existing, figurePageCount: figurePageCount(pages) });
   }
 
   /** 받아 둔 원본 PDF 경로. 페이지 이미지는 여기서 그린다. */
@@ -380,7 +399,12 @@ export class MaterialStore {
   }
 }
 
-function listingFields(item: ListingItem): Omit<MaterialEntry, "status" | "pageCount" | "visualPageCount" | "downloadedAt"> {
+/** 그림 판정이 있는 자료면 그림 쪽 수, 없으면 null */
+function figurePageCount(pages: PageText[]): number | null {
+  return pages.every((page) => page.figure !== undefined) ? pages.filter((page) => page.figure === true).length : null;
+}
+
+function listingFields(item: ListingItem): Omit<MaterialEntry, "status" | "pageCount" | "visualPageCount" | "figurePageCount" | "downloadedAt"> {
   return {
     resourceLocator: item.resourceLocator,
     folder: materialFolderName(item.resourceLocator),

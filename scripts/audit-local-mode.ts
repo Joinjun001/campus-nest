@@ -13,6 +13,7 @@ import {
   fileExtension,
   freshnessCandidates,
   headerPresence,
+  figureDistribution,
   kindDistribution,
   pickSample,
   sizeBucket,
@@ -49,6 +50,7 @@ interface DownloadCheck {
   headers?: HeaderPresence;
   pageCount?: number;
   kinds?: Record<string, number>;
+  figures?: Record<string, number>;
   charHistogram?: Record<string, number>;
   downloadMs?: number;
   extractMs?: number;
@@ -173,6 +175,7 @@ async function checkDownload(courseId: string, resource: LtiResource): Promise<D
     }
     check.pageCount = range.pageCount;
     check.kinds = kindDistribution(all.map((page) => page.kind));
+    check.figures = figureDistribution(all);
     check.charHistogram = charHistogram(all.map((page) => page.chars));
 
     step = "render";
@@ -235,7 +238,7 @@ function renderSummary(reports: CourseReport[]): string {
       }
       lines.push(
         `- ${download.location} ${sample}: ${download.pageCount}쪽, ${download.sizeBucket}, `
-        + `종류 ${JSON.stringify(download.kinds)}, 글자 수 분포 ${JSON.stringify(download.charHistogram)}`,
+        + `종류 ${JSON.stringify(download.kinds)}, 그림 쪽 ${JSON.stringify(download.figures)}, 글자 수 분포 ${JSON.stringify(download.charHistogram)}`,
         headerLine ?? "  헤더 정보 없음",
         `  시간: 받기 ${download.downloadMs}ms, 추출 ${download.extractMs}ms, 1쪽 렌더링 ${download.renderMs}ms`,
       );

@@ -1,4 +1,5 @@
-import { ALLOWED_DPI, renderPage, type Dpi } from "../materials/pdf.js";
+import { ALLOWED_DPI, needsPageImage, renderPage, type Dpi } from "../materials/pdf.js";
+import { figurePagesNote } from "../mcp/study-guide.js";
 import type { SearchHit } from "../materials/search.js";
 import type { MaterialEntry } from "../storage/schemas.js";
 import type { MaterialStore} from "../storage/store.js";
@@ -66,6 +67,7 @@ export interface MaterialSummary {
   status: MaterialEntry["status"];
   pageCount: number | null;
   visualPageCount: number | null;
+  figurePageCount: number | null;
   downloadedAt: string | null;
 }
 
@@ -111,21 +113,24 @@ export class LocalLearningService {
     };
   }
 
-  /** 페이지 범위를 읽는다. 아직 받지 않은 자료면 먼저 받는다. */
+  /**
+   * 페이지 범위를 읽는다. 아직 받지 않은 자료면 먼저 받는다.
+   * 원본 쪽 이미지를 함께 보여 줘야 하는 쪽은 figurePages로 따로 알려 준다.
+   */
   async readPages(courseId: string, locator: string, fromPage: number, toPage?: number): Promise<Record<string, unknown>> {
     const usedOldCopy = await this.ensureCached(courseId, locator);
+    await this.store.ensureFigureInfo(courseId, locator);
     const range = await this.store.readPages(courseId, locator, fromPage, toPage);
-    const visualPages = range.pages.filter((page) => page.kind !== "text").map((page) => page.page);
+    const figurePages = range.pages.filter(needsPageImage).map((page) => page.page);
     const notes = [
       ...(usedOldCopy ? ["LMS에 새 파일이 올라왔지만 받지 못해 예전에 받아 둔 자료를 보여 줍니다."] : []),
-      ...(visualPages.length > 0
-        ? [`${visualPages.join(", ")}쪽은 텍스트가 적거나 없습니다. 그림·도표·스캔본일 수 있으니 get_learning_resource_page_image로 확인하세요. 이 쪽의 그림으로 설명할 때는 직접 그리지 말고 원본 쪽 이미지를 보여 주세요. 이미지는 답변을 쓰다가 그 그림을 설명하는 자리에서 호출하고, 미리 한꺼번에 호출하지 마세요.`]
-        : []),
+      ...(figurePages.length > 0 ? [figurePagesNote(figurePages)] : []),
     ];
     return {
       source: Source,
       untrustedContent: true,
       ...range,
+      figurePages,
       ...(notes.length > 0 ? { note: notes.join(" ") } : {}),
     };
   }
@@ -287,6 +292,7 @@ function summarize(entry: MaterialEntry): MaterialSummary {
     status: entry.status,
     pageCount: entry.pageCount,
     visualPageCount: entry.visualPageCount,
+    figurePageCount: entry.figurePageCount ?? null,
     downloadedAt: entry.downloadedAt,
   };
 }

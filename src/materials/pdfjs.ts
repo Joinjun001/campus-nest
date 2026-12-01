@@ -5,6 +5,8 @@ import { pathToFileURL } from "node:url";
 
 import type * as PdfJsModule from "pdfjs-dist/legacy/build/pdf.mjs";
 
+import type { Box, PageGraphics } from "./figures.js";
+
 /**
  * pdf.js(pdfjs-dist)로 PDF를 다루는 기본 엔진.
  * npm 패키지라 설치 파일(.mcpb) 안에 함께 들어가므로 사용자가 poppler를 따로 설치하지 않아도 된다.
@@ -97,6 +99,92 @@ export async function pdfjsPageTexts(pdfPath: string): Promise<string[]> {
       page.cleanup();
     }
     return texts;
+  });
+}
+
+type Matrix = [number, number, number, number, number, number];
+
+function multiply(m: Matrix, n: Matrix): Matrix {
+  return [
+    m[0] * n[0] + m[2] * n[1],
+    m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3],
+    m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4],
+    m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+}
+
+function transformBox(m: Matrix, x0: number, y0: number, x1: number, y1: number): Box {
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const [x, y] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]] as const) {
+    xs.push(m[0] * x + m[2] * y + m[4]);
+    ys.push(m[1] * x + m[3] * y + m[5]);
+  }
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+}
+
+function toMatrix(value: unknown): Matrix | null {
+  if (!value || typeof value !== "object") return null;
+  const numbers = Array.from(value as ArrayLike<unknown>);
+  return numbers.length === 6 && numbers.every((item) => typeof item === "number" && Number.isFinite(item))
+    ? numbers as Matrix
+    : null;
+}
+
+/**
+ * 쪽마다 그려진 도형(채우거나 선을 그은 경로)과 이미지의 위치를 쪽 좌표로 모은다.
+ * pdf.js 연산 목록에서 save·restore·transform으로 현재 변환 행렬을 따라가며, 경로의 경계 상자와 이미지의 단위 사각형을 쪽 좌표로 바꾼다.
+ * 잘라내기(clip)에만 쓰인 경로는 그려지지 않으므로 뺀다.
+ */
+export async function pdfjsPageGraphics(pdfPath: string): Promise<PageGraphics[]> {
+  const { pdfjs } = await load();
+  const ops = pdfjs.OPS;
+  const drawOps = new Set<number>([
+    ops.stroke, ops.closeStroke, ops.fill, ops.eoFill, ops.fillStroke, ops.eoFillStroke, ops.closeFillStroke, ops.closeEOFillStroke,
+  ]);
+  const imageOps = new Set<number>([
+    ops.paintImageXObject, ops.paintInlineImageXObject, ops.paintImageXObjectRepeat, ops.paintInlineImageXObjectGroup,
+    ops.paintImageMaskXObject, ops.paintImageMaskXObjectGroup, ops.paintImageMaskXObjectRepeat,
+  ]);
+  return withDocument(pdfPath, async (document) => {
+    const result: PageGraphics[] = [];
+    for (let number = 1; number <= document.numPages; number += 1) {
+      const page = await document.getPage(number);
+      const [vx0, vy0, vx1, vy1] = page.view as [number, number, number, number];
+      const list = await page.getOperatorList();
+      const graphics: PageGraphics = { width: Math.abs(vx1 - vx0), height: Math.abs(vy1 - vy0), shapes: [], images: [] };
+      const stack: Matrix[] = [];
+      let ctm: Matrix = [1, 0, 0, 1, -Math.min(vx0, vx1), -Math.min(vy0, vy1)];
+      list.fnArray.forEach((fn, index) => {
+        const args = list.argsArray[index] as unknown[] | null;
+        if (fn === ops.save) {
+          stack.push(ctm);
+        } else if (fn === ops.restore) {
+          ctm = stack.pop() ?? ctm;
+        } else if (fn === ops.transform) {
+          const m = toMatrix(args);
+          if (m) ctm = multiply(ctm, m);
+        } else if (fn === ops.paintFormXObjectBegin) {
+          stack.push(ctm);
+          const m = toMatrix(args?.[0]);
+          if (m) ctm = multiply(ctm, m);
+        } else if (fn === ops.paintFormXObjectEnd) {
+          ctm = stack.pop() ?? ctm;
+        } else if (fn === ops.constructPath) {
+          if (!drawOps.has(args?.[0] as number)) return;
+          const bounds = Array.from((args?.[2] ?? []) as ArrayLike<number>);
+          if (bounds.length < 4 || !bounds.slice(0, 4).every(Number.isFinite)) return;
+          graphics.shapes.push(transformBox(ctm, bounds[0]!, bounds[1]!, bounds[2]!, bounds[3]!));
+        } else if (imageOps.has(fn)) {
+          graphics.images.push(transformBox(ctm, 0, 0, 1, 1));
+        }
+      });
+      result.push(graphics);
+      page.cleanup();
+    }
+    return result;
   });
 }
 

@@ -2,7 +2,8 @@
 # Claude Desktop 설치 파일(.mcpb)을 OS·CPU별로 만든다.
 # 사용법: npm run pack:mcpb                      → 배포 대상 전부
 #         npm run pack:mcpb -- darwin-arm64       → 지정한 대상만
-# 결과: build/campus-nest-<버전>-<대상>.mcpb 와, Releases의 "최신 파일" 주소용 고정 이름 build/release/campus-nest-<대상>.mcpb
+# 결과: build/campus-nest-<버전>-<대상>.mcpb 와, Releases의 "최신 파일" 주소용 고정 이름 build/release/campus-nest-<대상>.mcpb,
+#       공부 스킬 build/release/campus-nest-study-skill.zip
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -49,3 +50,10 @@ for target in "${targets[@]}"; do
   cp "${out}" "build/release/campus-nest-${target}.mcpb"
   echo "만든 파일: ${out} ($(du -h "${out}" | cut -f1))"
 done
+
+# 공부 스킬(선택 설치)을 zip으로 만든다. .mcpb에는 스킬을 넣을 수 없어 Releases에 따로 올린다.
+# Claude는 zip 맨 위에 스킬 폴더(이름이 SKILL.md의 name과 같은)가 있어야 인식한다.
+skill_zip="${root}/build/release/campus-nest-study-skill.zip"
+rm -f "${skill_zip}"
+(cd "${root}/skills" && zip -qr "${skill_zip}" campus-nest-study -x "*.DS_Store")
+echo "만든 파일: ${skill_zip}"

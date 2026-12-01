@@ -34,6 +34,8 @@ export const MaterialEntrySchema = z.object({
   status: MaterialStatusSchema,
   pageCount: z.number().int().positive().nullable(),
   visualPageCount: z.number().int().nonnegative().nullable(),
+  /** 도형·이미지로 판정한 그림 쪽 수. 이 필드가 생기기 전에 받은 자료는 없을 수 있다. */
+  figurePageCount: z.number().int().nonnegative().nullable().optional(),
   downloadedAt: Timestamp.nullable(),
 });
 export type MaterialEntry = z.infer<typeof MaterialEntrySchema>;
@@ -53,6 +55,8 @@ export const PageSchema = z.object({
   page: z.number().int().positive(),
   chars: z.number().int().nonnegative(),
   kind: PageKindSchema,
+  /** 다이어그램·사진 같은 그림이 있는 쪽인지. 이 필드가 생기기 전에 받은 자료는 처음 읽을 때 채운다. */
+  figure: z.boolean().optional(),
   text: z.string(),
 });
 export type PageText = z.infer<typeof PageSchema>;

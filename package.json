@@ -22,6 +22,7 @@
     "audit": "node --env-file-if-exists=.env --import tsx scripts/audit-canvas-api.ts",
     "audit:local": "node --env-file-if-exists=.env --import tsx scripts/audit-local-mode.ts",
     "audit:modules": "node --env-file-if-exists=.env --import tsx scripts/audit-module-kinds.ts",
+    "check:figures": "node --import tsx scripts/check-figures.ts",
     "pack:mcpb": "bash scripts/pack-mcpb.sh",
     "dev": "node --env-file-if-exists=.env --import tsx src/stdio.ts",
     "start": "node --env-file-if-exists=.env dist/src/stdio.js"

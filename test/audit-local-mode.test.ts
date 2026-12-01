@@ -9,6 +9,7 @@ import {
   collectKeyPaths,
   freshnessCandidates,
   headerPresence,
+  figureDistribution,
   kindDistribution,
   sizeBucket,
   summarizeError,
@@ -59,6 +60,13 @@ describe("로컬 모드 감사 요약", () => {
 
   it("쪽 종류·글자 수·크기를 구간으로 센다", () => {
     expect(kindDistribution(["text", "text", "visual", "empty"])).toEqual({ text: 2, visual: 1, empty: 1 });
+    expect(figureDistribution([
+      { kind: "text", figure: true },
+      { kind: "text", figure: false },
+      { kind: "visual", figure: true },
+      { kind: "empty", figure: false },
+      { kind: "text" },
+    ])).toEqual({ figure: 2, textFigure: 1, visualWithoutFigure: 1, unknown: 1 });
     expect(charHistogram([0, 10, 50, 120, 900])).toEqual({ "0": 1, "1-39": 1, "40-79": 1, "80-199": 1, "200+": 1 });
     expect(sizeBucket(500_000)).toBe("<1MB");
     expect(sizeBucket(3 * 1024 * 1024)).toBe("1-5MB");

@@ -70,7 +70,7 @@ flowchart LR
    - Canvas sessionless launch로 강의자료실(`course_navigation`) 또는 모듈 항목(`module_item`)에 들어갑니다.
    - 헤드리스 브라우저가 자료를 열고, HY-CMS의 `original.pdf` 응답을 잡아 받습니다.
    - MIME·크기(75MB 이하)·`%PDF-` 서명을 확인한 뒤 원본 PDF를 저장합니다.
-3. pdf.js로 쪽별 텍스트를 뽑아 `pages.json`에 저장하고, 글자 수로 그림 위주 쪽(`visual`)을 표시합니다.
+3. pdf.js로 쪽별 텍스트를 뽑아 `pages.json`에 저장하고, 글자 수로 그림 위주 쪽(`visual`)을, 그려진 도형·이미지로 그림 쪽(`figure`)을 표시합니다.
 4. 이후 읽기·검색은 저장된 텍스트로만 처리합니다.
 
 ### 원본 쪽 보기
@@ -79,14 +79,18 @@ flowchart LR
 2. Claude 앱은 도구 결과를 대화 안의 페이지 뷰어(MCP App) 카드로 보여 줍니다.
 3. Claude 앱은 도구 결과의 이미지를 뷰어에 넘겨주지 않습니다. 그래서 뷰어는 Claude 모델에게 보이지 않는 `load_page_image_for_viewer` 도구로 이미지를 직접 받아 캔버스에 그립니다.
 
-### 그림은 교재 원본으로
+### 그림은 교재 원본으로, 기본으로
 
-설명에 그림이 필요하면 Claude가 직접 그리지 않고 교재의 해당 쪽을 보여 주도록, 같은 규칙을 네 군데에 넣었습니다(`src/mcp/study-guide.ts`).
+사용자가 과목·자료 내용을 물으면 Claude가 자료를 먼저 읽고, 그림이 있는 쪽을 설명할 때는 따로 요청하지 않아도 교재 원본 쪽 이미지를 그 자리에 넣습니다. 그림을 직접 그리지 않습니다.
 
-- 서버 안내문(`instructions`)
-- 도구 설명
-- 쪽 읽기 응답의 `note`
-- "강의자료로 공부하기" 프롬프트(`study_material`)
+1. **그림 쪽 판정**: 자료를 받을 때 pdf.js로 쪽마다 그려진 도형·이미지를 보고 `figure`를 표시합니다(`src/materials/figures.ts`). 글자 수만 보던 예전 방식은 클래스 이름이 많은 UML 쪽을 놓쳤습니다. 자세한 기준은 [STORAGE.md](./STORAGE.md#그림-쪽-판정).
+2. **결과로 알려 주기**: `get_learning_resource_pages`가 읽은 범위에서 원본 이미지가 필요한 쪽을 `figurePages`로 돌려줍니다.
+3. **규칙**: 같은 규칙을 여러 군데에 넣었습니다(`src/mcp/study-guide.ts`). 서버 안내문을 전달하지 않는 클라이언트도 있어서 도구 설명에도 핵심을 둡니다.
+   - 서버 안내문(`instructions`): 과목 내용을 물었을 때의 진행 순서와 그림 규칙
+   - 도구 설명
+   - 쪽 읽기 응답의 `figurePages`·`note`
+   - "강의자료로 공부하기" 프롬프트(`study_material`)
+4. **공부 스킬(선택)**: `skills/campus-nest-study`. `.mcpb`에는 스킬을 넣을 수 없어서 Releases에 zip으로 따로 올립니다. 다른 공부 방식 스킬과 함께 쓸 때도 그림 규칙이 유지되게 합니다.
 
 규칙의 핵심은 이렇습니다. 그림은 답변을 쓰다가 그 자리에서 부르고, 한 답변에 최대 4장까지만 씁니다. 이미지 주소를 마크다운으로 넣거나 파일로 다시 보내지 않습니다.
 
@@ -96,7 +100,9 @@ flowchart LR
 |---|---|
 | `src/stdio.ts` | 로컬 실행 진입점. 설정을 읽고 서비스와 stdio 전송을 연결 |
 | `src/mcp/server.ts` | 도구·프롬프트·뷰어 리소스 등록, 오류를 안전한 문구와 진단으로 변환 |
-| `src/mcp/study-guide.ts` | 그림 규칙, 서버 안내문, 공부하기 프롬프트 문구 |
+| `src/mcp/study-guide.ts` | 그림 규칙, 공부 진행 순서, 서버 안내문, 공부하기 프롬프트 문구 |
+| `src/materials/figures.ts` | 그려진 도형·이미지로 그림 쪽 판정(템플릿·글머리 기호·배경 제외) |
+| `skills/campus-nest-study/` | 선택 설치용 공부 스킬 |
 | `src/mcp/page-image-widget.ts`, `web/page-image-widget.ts` | 페이지 뷰어(MCP App) HTML과 스크립트 |
 | `src/canvas/*` | Canvas 클라이언트(주소·경로·GET 제한, 페이지네이션)와 응답 정규화 |
 | `src/learning/lti.ts` | sessionless launch, 자료 목록, PDF 받기, 브라우저 선택·수명 관리, 모듈 판별 계획 |
