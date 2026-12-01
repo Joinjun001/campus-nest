@@ -99,6 +99,8 @@ irm https://raw.githubusercontent.com/Joinjun001/campus-nest/main/install.ps1 | 
 | Windows (x64) | [`campus-nest-win32-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-win32-x64.mcpb) |
 | Linux (x64) | [`campus-nest-linux-x64.mcpb`](https://github.com/Joinjun001/campus-nest/releases/latest/download/campus-nest-linux-x64.mcpb) |
 
+Linux에서 받은 파일이 "어떤 앱으로 열지" 묻는 창이 뜨면 **Claude**를 고르세요. 이때 "기본 앱으로 사용" 체크는 해제하세요(모든 zip 파일이 Claude로 열립니다). Arch Linux는 공식 Claude Desktop이 없어 AUR 패키지로 설치한 Claude Desktop에서 확인했습니다.
+
 **공부 스킬 추가하기 (선택)**
 
 Campus Nest만 설치해도 강의자료를 읽고 그림 쪽은 원본 이미지를 넣어 설명합니다. 다른 공부 방식 스킬과 함께 쓸 때도 이 방식을 확실히 지키게 하려면 공부 스킬을 추가하세요.
@@ -182,7 +184,8 @@ npm run build
 - [x] Claude Desktop에 연결해 실제로 공부해 보기
 - [x] `.mcpb` 설치 파일, 토큰 키체인 저장
 - [x] macOS(Apple Silicon·Intel), Windows, Linux 설치 파일과 한 줄 설치 명령
-- [ ] Windows·Linux·Intel Mac 실기기 설치 테스트
+- [x] Windows, Arch Linux(AUR Claude Desktop) 실기기 설치 확인
+- [ ] Intel Mac 실기기 설치 테스트
 - [ ] 다른 학생 컴퓨터에서 설치 테스트
 
 ## 문서
