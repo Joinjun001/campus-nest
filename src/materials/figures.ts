@@ -78,13 +78,43 @@ function templateKeys(pages: PageGraphics[]): Set<string> {
   return new Set([...seen].filter(([, count]) => count >= minPages).map(([key]) => key));
 }
 
-/** 쪽마다 그림이 있는지 판정한다. 결과는 pages와 같은 순서다. */
-export function detectFigurePages(pages: PageGraphics[]): boolean[] {
+/** 판정 근거. 기준값을 조정할 때 본문 없이 숫자만 보려고 쓴다. */
+export interface FigureEvidence {
+  figure: boolean;
+  totalShapes: number;
+  totalImages: number;
+  templateShapes: number;
+  templateImages: number;
+  /** 걸러지고 남은 도형·이미지의 크기(쪽 너비·높이 대비 %, 소수점 없이) */
+  shapes: { w: number; h: number }[];
+  images: { w: number; h: number }[];
+}
+
+function relativeSize(box: Box, page: PageGraphics): { w: number; h: number } {
+  return { w: Math.round(((box.x1 - box.x0) / page.width) * 100), h: Math.round(((box.y1 - box.y0) / page.height) * 100) };
+}
+
+/** 쪽마다 판정 근거를 낸다. 결과는 pages와 같은 순서다. */
+export function explainFigurePages(pages: PageGraphics[]): FigureEvidence[] {
   const template = templateKeys(pages);
   return pages.map((page) => {
-    const images = page.images.filter((box) => !template.has(positionKey("image", box)) && isMeaningfulImage(box, page));
-    if (images.length > 0) return true;
-    const shapes = page.shapes.filter((box) => !template.has(positionKey("shape", box)) && isMeaningfulShape(box, page));
-    return shapes.length >= MIN_FIGURE_SHAPES;
+    const isTemplateImage = (box: Box) => template.has(positionKey("image", box));
+    const isTemplateShape = (box: Box) => template.has(positionKey("shape", box));
+    const images = page.images.filter((box) => !isTemplateImage(box) && isMeaningfulImage(box, page));
+    const shapes = page.shapes.filter((box) => !isTemplateShape(box) && isMeaningfulShape(box, page));
+    return {
+      figure: images.length > 0 || shapes.length >= MIN_FIGURE_SHAPES,
+      totalShapes: page.shapes.length,
+      totalImages: page.images.length,
+      templateShapes: page.shapes.filter(isTemplateShape).length,
+      templateImages: page.images.filter(isTemplateImage).length,
+      shapes: shapes.map((box) => relativeSize(box, page)),
+      images: images.map((box) => relativeSize(box, page)),
+    };
   });
+}
+
+/** 쪽마다 그림이 있는지 판정한다. 결과는 pages와 같은 순서다. */
+export function detectFigurePages(pages: PageGraphics[]): boolean[] {
+  return explainFigurePages(pages).map((evidence) => evidence.figure);
 }
