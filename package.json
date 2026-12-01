@@ -1,6 +1,6 @@
 {
   "name": "campus-nest",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Student-focused Canvas LMS MCP: cache lecture PDFs locally and study them page by page in Claude",
   "license": "MIT",
   "author": "Injun Jo (https://github.com/Joinjun001)",

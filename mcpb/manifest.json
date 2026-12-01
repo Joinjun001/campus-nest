@@ -3,7 +3,7 @@
   "manifest_version": "0.3",
   "name": "campus-nest",
   "display_name": "Campus Nest",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "흩어진 강의자료, 업로드 없이 바로 Claude로 공부. Canvas(HY-ON) 강의자료를 내 컴퓨터에 모아 두고 쪽 단위로 읽고, 검색하고, 교재 원본 그림을 보면서 공부합니다.",
   "long_description": "Campus Nest는 Canvas LMS를 쓰는 대학생을 위한 읽기 전용 MCP 서버입니다.\n\n- 과목, 과제, 공지, 모듈을 Canvas 공식 API로 조회합니다.\n- 한양대학교 HY-ON의 강의자료실과 주차별 모듈 PDF를 처음 한 번만 받아 내 컴퓨터에 저장합니다. 이후에는 LMS에 다시 가지 않고 쪽 단위로 읽고 검색합니다.\n- 설명에 그림이 필요하면 직접 그리지 않고 교재 원본 쪽을 대화 안에 보여 줍니다.\n\n과제 제출이나 진도 변경처럼 LMS 데이터를 바꾸는 기능은 없고, 동영상 강의는 열지 않습니다. 강의자료와 토큰은 내 컴퓨터 밖으로 나가지 않습니다.\n\n강의자료실 PDF를 받을 때 Google Chrome을 씁니다. 없으면 Windows는 Microsoft Edge, Linux는 설치된 Chromium을 대신 씁니다.\n\n## Canvas 토큰 발급 방법\n\n**그림으로 보는 안내:** https://github.com/Joinjun001/campus-nest/blob/main/docs/TOKEN.md\n\n설치 후 Configure에서 토큰을 넣어야 합니다. HY-ON 기준:\n\n1. 왼쪽 메뉴 **계정 → 설정**\n2. 설정 화면 아래쪽 **+ 새 액세스 토큰**\n3. 목적에 `campus-nest` 입력 → **토큰 생성**\n4. 나온 긴 문자열을 바로 복사해 Configure의 \"Canvas 액세스 토큰\" 칸에 붙여 넣으세요. 창을 닫으면 다시 볼 수 없습니다.",
   "author": {
@@ -117,14 +117,14 @@
     "canvas_base_url": {
       "type": "string",
       "title": "Canvas 주소",
-      "description": "학교 Canvas LMS 주소입니다. 한양대학교 HY-ON은 기본값 그대로 두면 됩니다. 끝에 /api/v1 같은 경로는 붙이지 않습니다.",
+      "description": "한양대 HY-ON은 그대로 두면 됩니다.",
       "default": "https://learning.hanyang.ac.kr",
       "required": true
     },
     "canvas_access_token": {
       "type": "string",
       "title": "Canvas 액세스 토큰",
-      "description": "Canvas에서 직접 발급한 개인 액세스 토큰입니다. 발급 방법(그림 안내): https://github.com/Joinjun001/campus-nest/blob/main/docs/TOKEN.md — 요약: Canvas 왼쪽 메뉴 계정 → 설정 → '+ 새 액세스 토큰' → 목적에 campus-nest 입력 → 토큰 생성 → 나온 문자열을 복사해 여기에 붙여 넣기. 토큰은 OS 키체인에 저장되고 Canvas 조회에만 쓰입니다.",
+      "description": "발급 방법: https://github.com/Joinjun001/campus-nest/blob/main/docs/TOKEN.md",
       "sensitive": true,
       "required": true
     }
